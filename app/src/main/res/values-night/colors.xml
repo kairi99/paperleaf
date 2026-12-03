@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Same value as ClearColors.Dark.background (mockup dark variable bg). -->
+<resources>
+    <color name="window_background">#0D0E11</color>
+</resources>

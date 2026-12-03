@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Launch screen / window background only; same value as ClearColors.Light.background (mockup variable bg). -->
+<resources>
+    <color name="window_background">#F2F3F7</color>
+</resources>

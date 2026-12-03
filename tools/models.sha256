@@ -1,0 +1,6 @@
+96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2  app/src/main/assets/fairscan-segmentation-model.tflite
+7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  app/src/main/assets/tessdata/eng.traineddata
+6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464  app/src/main/assets/tessdata/spa.traineddata
+4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf  app/src/main/res/font/inter_variable.ttf
+262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a  app/src/main/res/raw/inter_ofl.txt
+c95ff2618fcea1e5744af1aefa47155f2135dc82c32fdb507d5343fac7ab5e98  app/src/main/assets/pp-doclayout-s.tflite

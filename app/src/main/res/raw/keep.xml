@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Tells lint these are used: the font licence is only read by people unpacking the APK, and some strings are for screens
+     (Cancel screens, the Document/ID card switch, ID card scanning, the import hint). Remove each one when it is used. -->
+<resources
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/inter_ofl,@string/camera_mode_*,@string/camera_prompt_scan_back" />

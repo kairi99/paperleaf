@@ -1,0 +1,255 @@
+Paperleaf
+Copyright (c) 2026 the Paperleaf authors
+
+Paperleaf's own code is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later).
+The full text is in LICENSE.
+
+This project includes code adapted from FairScan:
+
+  Source:    https://github.com/pynicolas/FairScan
+  Commit:    23870bd96f65134dc43c603f37015debd8802b6c
+  Copyright: 2025-2026 The FairScan authors
+  Licence:   GPL-3.0-or-later
+
+The Kotlin files in imaging/ come from FairScan's imageprocessing module.
+They were renamed (package org.fairscan.imageprocessing became
+io.github.kairi99.scanner.imaging) and are marked as modified in each file.
+Their original copyright headers are kept. The Gradle wrapper files and the
+build configuration are also adapted from FairScan.
+
+The app module's build configuration (app/build.gradle.kts) is adapted from
+FairScan's app/build.gradle.kts at the same commit (ABI splits, AGP 9 setup,
+dependency list). Its screens, branding, model download task and signing setup
+were not copied.
+
+Live detection (app/src/main/kotlin/io/github/kairi99/scanner/detection/):
+
+  QuadStabilizer.kt is adapted from FairScan's QuadStabilizer.kt and
+  DocumentDetector.kt from FairScan's ImageSegmentation.kt (ImageSegmentationService),
+  both at the same commit. Each keeps FairScan's copyright header and has a
+  note saying what changed. Their screens and camera code were not copied.
+  DocumentDetector.kt uses one model thread by default (FairScan uses two).
+  FrameAnalysis.kt, PreviewMapping.kt and the debug-only test screen are new.
+
+Segmentation model (app/src/main/assets/fairscan-segmentation-model.tflite):
+
+  Source:    https://github.com/pynicolas/fairscan-segmentation-model
+  Release:   v1.2.0 (fairscan-segmentation-model.tflite, 4921040 bytes)
+  SHA-256:   96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2
+  Copyright: none stated for the model file itself
+  Licence:   GNU GPLv3. The repository README says "released under the GNU
+             GPLv3 license" and its LICENSE is GPL version 3. Neither says
+             "or later" for the model, so none is claimed here. (The
+             repository's train.py header says version 3 or later, but that
+             is the training script, not the model.)
+
+Unresolved risk (not legal advice): the model was trained on the
+fairscan-segmentation-dataset photos, which are licensed CC BY-NC-SA 4.0
+(https://github.com/pynicolas/fairscan-segmentation-dataset). Whether that
+licence affects a model trained on them is not settled here. The photos are
+not included in this repository. Decision (2026-12-03): the model is kept. Paperleaf is
+distributed free of charge, and this question will be revisited before any commercial use (see
+docs/LICENCES.md).
+
+OCR engine and language files (in the app; text recognition for scans):
+
+  Tesseract4Android 4.9.0 (cz.adaptech.tesseract4android:tesseract4android-openmp, from JitPack,
+  Apache License 2.0, https://github.com/adaptech-cz/Tesseract4Android, tag 4.9.0 =
+  commit 15c534717b1cb58261b58d4e4c1200c7f81f668c) is an implementation dependency, so it is in
+  every app APK. AAR SHA-256: 02b5968cc482ef6162dcdecad0000cc28f120becc089ccca2eefb8fadc12ab2b.
+  The AAR carries these native libraries (for arm64-v8a and armeabi-v7a in our APKs); versions are
+  from the project's 4.9.0 README and source tree, and the libpng, JPEG and compiler strings inside
+  the binaries match them:
+    libtesseract.so  Tesseract 5.5.1, Apache License 2.0 (https://github.com/tesseract-ocr/tesseract).
+                     The OpenMP runtime is linked into it statically: LLVM libomp from the Android
+                     NDK 27 toolchain (clang 18.0.3), Apache License v2.0 with LLVM Exceptions
+                     (https://github.com/llvm/llvm-project/blob/main/openmp/LICENSE.TXT). We did not
+                     confirm the exact libomp build beyond the compiler string.
+    libleptonica.so  Leptonica 1.85.0, a BSD 2-clause style licence, copyright 2001-2020 Leptonica
+                     (leptonica-license.txt in the project's source tree).
+    libjpeg.so       IJG libjpeg 9f (14-Jan-2024), the Independent JPEG Group licence, copyright
+                     1991-2024 Thomas G. Lane, Guido Vollbeding (its README, "LEGAL ISSUES"). It
+                     requires that documentation for binary distributions state that "this software
+                     is based in part on the work of the Independent JPEG Group". The sentence is
+                     repeated under "Required statements" below.
+    libpngx.so       libpng 1.6.48, PNG Reference Library License version 2 (its LICENSE file).
+  The AAR also holds x86 and x86_64 copies, which our ABI splits leave out. zlib (libz.so) is the
+  Android system library, not bundled. We did not check these licences against a lawyer's view; all
+  are permissive licences that are generally treated as compatible with GPLv3 (the IJG licence is
+  listed as GPL-compatible by the FSF).
+
+  Language files (app/src/main/assets/tessdata/), the "fast" models, chosen by the phone test:
+    https://github.com/tesseract-ocr/tessdata_fast at 87416418657359cb625c412a48b6e1d6d41c29bd
+    Licence: Apache License 2.0 (the repository's LICENSE file).
+    eng.traineddata  4113088 bytes, Git blob bbef4675053b5b468cdb477053e28b1c698ba08e,
+                     SHA-256 7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2
+    spa.traineddata  2294433 bytes, Git blob 72e901f13ca52cfe34cf239a368b9ed3c0ddaf26,
+                     SHA-256 6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464
+  Why fast: on generated, clear test pages (one run on one phone) fast read 99.52-99.85% of
+  characters correctly with a median of about 1.2-1.4 s per page; best read 99.52-99.87% in about
+  3.5-4.2 s. Real scans will be worse; that accuracy is not claimed for them.
+
+OCR tests:
+
+  The OCR test pages (app/src/androidTest/assets/ocr/) are generated by
+  tools/make_test_pages.py from original text. The fonts are not in Git:
+    DejaVu Sans and Serif 2.37, https://dejavu-fonts.github.io/ (Bitstream Vera licence)
+    Liberation Sans and Serif 2.1.5, https://github.com/liberationfonts (SIL OFL 1.1)
+  Their SHA-256 values are pinned in the generator.
+
+Word layout detection model (in the app for Word export):
+
+  PP-DocLayout-S, tested on the PC to decide whether pictures and text can be told apart for Word
+  export. The model file is only needed for the PC tools; download it from the link below into the
+  Git-ignored bench-assets/layout/ folder. The ONNX file itself is not packed into any APK. The app contains a LiteRT
+  conversion of it, app/src/main/assets/pp-doclayout-s.tflite (float32, 4762732 bytes, SHA-256
+  c95ff2618fcea1e5744af1aefa47155f2135dc82c32fdb507d5343fac7ab5e98), made by tools/convert_layout.py with
+  onnx2tf 2.6.9 (MIT). The graph is cut before its NonMaxSuppression and TopK steps, which the app repeats in Kotlin.
+  Licence of the converted file: Apache License 2.0, as for the models above. The model card's statement about its
+  TRAINING DATA is described in the PP-DocLayout-S paragraph under "Models" below. It is still an open
+  question (not legal advice).
+  Community ONNX conversion (made by someone else, not by this project):
+    https://huggingface.co/stefanj0/PP-DocLayout-S-ONNX at 7e851b9e5ad66613d7318a3213ab3336ebe0a514
+    File:    pp_doclayout_s.onnx, 4917852 bytes
+    SHA-256: 33688dbee1c23e34b81777e97cb428eb40f24b242c02b5f623484959e830aec8
+    Licence: the model card's metadata says "license: apache-2.0" (Apache License 2.0), "inherited from
+             the upstream" model. The card names no copyright holder.
+  Original model: https://huggingface.co/PaddlePaddle/PP-DocLayout-S (PaddlePaddle). Its model card's
+    metadata says "license: apache-2.0" (Apache License 2.0). Neither card states a licence for the
+    training data.
+  We have not made our own conversion from the official model, so we have not checked that the
+  ONNX conversion behaves like the original; the card's claim that it is an export of the original is
+  taken on trust. (Our ONNX-to-LiteRT step was checked against the ONNX file: tools/compare_layout.py.)
+  The PC test tools (tools/eval_layout.py) also use these Python packages, pinned with hashes in
+  tools/requirements.txt: onnxruntime 1.32.0 (MIT), NumPy 2.5.5 (BSD-3-Clause and others), OpenCV
+  (opencv-python-headless 4.13.0.92, Apache-2.0), flatbuffers 25.12.19 (Apache-2.0), packaging 26.4
+  (Apache-2.0 or BSD-2-Clause) and protobuf 7.36.2 (BSD-3-Clause). They are not part of the app.
+  The layout test pages (app/src/androidTest/assets/layout/) are generated by tools/make_test_pages.py
+  and tools/layout_pages.py from original text and shapes drawn in code, with the same fonts as the OCR pages.
+
+PDF export:
+
+  PdfBox-Android 2.0.27.0 (com.tom-roush:pdfbox-android, Apache License 2.0,
+  https://github.com/TomRoush/PdfBox-Android, the version FairScan's gradle/libs.versions.toml uses) writes the PDF
+  files. It is an implementation dependency, so it is in every app APK. Its dependency on Bouncy Castle (used only for
+  PDF password and certificate encryption, which this app does not use) is excluded, so Bouncy Castle is not in the app.
+  Tests only: desktop Apache PDFBox 2.0.27 (org.apache.pdfbox:pdfbox, Apache License 2.0) reads the PDFs back on the PC.
+  It is not in any APK.
+
+Font bundled in the app:
+
+  Inter 4.1 (variable font, InterVariable.ttf), Copyright (c) 2016 The Inter Project Authors
+  Source:  https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+  Archive SHA-256: 9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e
+  Licence: SIL Open Font License 1.1. The licence text is packed in the app (res/raw/inter_ofl.txt)
+  and kept in this repository at app/src/main/res/raw/inter_ofl.txt. The font file is unmodified;
+  its SHA-256 is pinned in tools/models.sha256.
+
+=====================================================================
+Licence review (complete notices)
+=====================================================================
+
+This part lists what is in the release APK. Details and open questions are in
+docs/LICENCES.md. Nothing here is legal advice.
+
+Required statements
+
+  This software is based in part on the work of the Independent JPEG Group.
+  (libjpeg 9f in libjpeg.so, and libjpeg-turbo inside libopencv_java4.so.)
+
+  OpenCV, libjpeg-turbo, libwebp, libpng, libtiff and the other libraries named below are used under
+  their own licences. Each licence's copyright and warranty-disclaimer notice applies to its code.
+
+Models
+
+  PP-DocLayout-S (app/src/main/assets/pp-doclayout-s.tflite): Apache License 2.0 (model card, PaddlePaddle,
+  https://huggingface.co/PaddlePaddle/PP-DocLayout-S). The card says it was "trained on a self-built dataset
+  containing Chinese and English papers, magazines, contracts, books, exams and research reports using PicoDet-S"
+  and does not publish a licence or source list for that data, so its rights are unknown. Decision (2026-12-03):
+  the current file is kept. It was converted by this project from a community ONNX copy
+  (https://huggingface.co/stefanj0/PP-DocLayout-S-ONNX) of PaddlePaddle's Apache-2.0 model; the conversion matched
+  that copy's outputs in our checks (tools/compare_layout.py). We did not convert from the official export.
+
+  FairScan segmentation model: GNU GPLv3. Its training photos are CC BY-NC-SA 4.0; whether that reaches the model
+  is unsettled. Kept by decision (2026-12-03); Paperleaf is free of charge and this is revisited before any
+  commercial use.
+
+  Tesseract language files eng and spa ("fast"): Apache License 2.0, as stated above.
+
+Native libraries in the release APK (arm64-v8a and armeabi-v7a)
+
+  libtesseract.so, libleptonica.so, libjpeg.so, libpngx.so: see the OCR section above.
+  libopencv_java4.so: OpenCV 4.12.0 (org.opencv:opencv), Apache License 2.0, https://github.com/opencv/opencv.
+    OpenCV ships no separate NOTICE file. Its build summary in the binary lists these bundled libraries:
+    libjpeg-turbo (IJG licence, BSD 3-clause and zlib licence; the binary says "Copyright (C) 1991-2024 The
+    libjpeg-turbo Project and many others"), libwebp (BSD 3-clause), libpng (libpng 1.6.43 string found; PNG
+    Reference Library licence), libtiff (libtiff licence, BSD-like), OpenJPEG / libopenjp2 (BSD 2-clause),
+    protobuf (BSD 3-clause), oneTBB (Apache 2.0), ITT notify (BSD 3-clause or GPLv2), KleidiCV (Apache 2.0),
+    carotene (Apache 2.0), ADE (Apache 2.0), cpufeatures (Apache 2.0). Their licence texts are in the
+    OpenCV source tree under 3rdparty/ at tag 4.12.0 and were not copied here.
+  libtensorflowlite_jni.so: LiteRT 1.4.1 (com.google.ai.edge.litert), Apache License 2.0,
+    https://github.com/google-ai-edge/LiteRT. The AAR holds only the LICENSE file, no NOTICE. The runtime
+    statically contains third-party code (for example XNNPACK, ruy, flatbuffers, cpuinfo, farmhash); we did not
+    list those one by one.
+  libc++_shared.so: LLVM libc++ from the Android NDK, Apache License 2.0 with LLVM Exceptions.
+  libimage_processing_util_jni.so, libsurface_util_jni.so, libandroidx.graphics.path.so: AndroidX (CameraX and
+    graphics-path), Apache License 2.0.
+  The OpenMP runtime (LLVM libomp) is statically inside libtesseract.so, as stated above.
+  zlib and the Android system libraries are not bundled by us (OpenCV carries its own zlib).
+
+PdfBox-Android data files (in the APK under assets/com/tom_roush/)
+
+  The library's NOTICE is reproduced from Apache PDFBox 2.0.27 (the code PdfBox-Android is ported from; the
+  PdfBox-Android AAR has no NOTICE file of its own):
+
+    Apache PDFBox
+    Copyright 2014 The Apache Software Foundation
+    This product includes software developed at The Apache Software Foundation (http://www.apache.org/).
+    Based on source code originally developed in the PDFBox and FontBox projects.
+    Copyright (c) 2002-2007, www.pdfbox.org
+    Based on source code originally developed in the PaDaF project.
+    Copyright (c) 2010 Atos Worldline SAS
+    Includes the Adobe Glyph List
+    Copyright 1997, 1998, 2002, 2007, 2010 Adobe Systems Incorporated.
+    Includes the Zapf Dingbats Glyph List
+    Copyright 2002, 2010 Adobe Systems Incorporated.
+    (The "Includes OSXAdapter" line of the upstream file does not apply: that code is not in the Android port.)
+
+  Adobe Glyph List, Zapf Dingbats list, the 92 CMap files (fontbox/resources/cmap) and the 14 standard-font
+    AFM files (Courier, Helvetica, Times, Symbol, Zapf Dingbats): Copyright Adobe Systems Incorporated, all
+    rights reserved, redistributed under Adobe's BSD 3-clause style terms stated in the headers of those
+    files. Redistribution in binary form must reproduce that notice and disclaimer; they are inside each file
+    in the APK. Adobe's name may not be used to endorse the app.
+  LiberationSans-Regular.ttf (pdfbox/resources/ttf): Liberation Sans 2.x, "Digitized data copyright (c) 2010
+    Google Corporation. Copyright (c) 2012 Red Hat, Inc.", SIL Open Font License 1.1 (Liberation fonts 2.x,
+    https://github.com/liberationfonts). The OFL 1.1 text is the same as in res/raw/inter_ofl.txt apart from
+    the copyright line and reserved font name.
+  Scripts.txt and BidiMirroring.txt (Unicode data files): Copyright Unicode, Inc., Unicode License.
+
+Gradle runtime dependency groups (from the resolved releaseRuntimeClasspath; the list is checked by
+tools/tests/test_licence_list.py against tools/runtime-groups.txt)
+
+  Apache License 2.0 (the artifact POMs say so; the full text is at https://www.apache.org/licenses/LICENSE-2.0):
+    androidx.activity, androidx.annotation, androidx.appcompat, androidx.arch.core, androidx.autofill,
+    androidx.camera, androidx.camera.featurecombinationquery, androidx.camera.viewfinder, androidx.collection,
+    androidx.compose, androidx.compose.animation, androidx.compose.foundation, androidx.compose.material,
+    androidx.compose.material3, androidx.compose.runtime, androidx.compose.ui, androidx.concurrent,
+    androidx.core, androidx.cursoradapter, androidx.customview, androidx.drawerlayout, androidx.emoji2,
+    androidx.exifinterface, androidx.fragment, androidx.graphics, androidx.interpolator, androidx.lifecycle,
+    androidx.loader, androidx.media3, androidx.navigation, androidx.navigationevent, androidx.profileinstaller,
+    androidx.savedstate, androidx.startup, androidx.tracing, androidx.vectordrawable,
+    androidx.versionedparcelable, androidx.viewpager, androidx.window (Android Open Source Project / Google);
+    com.google.ai.edge.litert (LiteRT); com.google.auto.value (AutoValue annotations, the POM has no licence
+    entry; the project is Apache 2.0); com.google.code.findbugs (JSR-305); com.google.dagger (Dagger);
+    com.google.errorprone (Error Prone annotations); com.google.guava (Guava; its POM names the Apache licence
+    through the parent POM); com.google.j2objc (J2ObjC annotations); com.tom-roush (PdfBox-Android);
+    cz.adaptech.tesseract4android (Tesseract4Android; the POM has no licence entry, the project is Apache 2.0);
+    jakarta.inject and javax.inject (JSR-330 annotations); org.jetbrains (annotations);
+    org.jetbrains.kotlin (Kotlin standard library); org.jetbrains.kotlinx (coroutines, atomicfu);
+    org.jspecify (JSpecify annotations); org.opencv (OpenCV 4.12.0).
+  MIT License:
+    org.checkerframework (Checker Framework qualifiers, checker-qual 3.43.0).
+  Removed: com.google.android.odml (image 1.0.0-beta1, "Android Software Development Kit License", not open
+    source) was pulled in by litert-support and is now excluded in app/build.gradle.kts. The app only uses
+    litert-support's FileUtil, TensorImage and image/common ops, not its MlImage adapter.

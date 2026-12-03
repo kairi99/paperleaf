@@ -1,0 +1,15 @@
+*.apk
+.superpowers/
+local.properties
+bench-assets/
+local-test-pages/
+.venv/
+build/
+.gradle/
+.kotlin/
+.idea/
+*.jks
+*.keystore
+.playwright-mcp/
+__pycache__/
+/commandlinetools-*.zip

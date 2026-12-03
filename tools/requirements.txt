@@ -1,0 +1,18 @@
+# Install: python3 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary=:all: -r tools/requirements.txt
+# Pillow is for the page generator; numpy, opencv-python-headless and onnxruntime (with its flatbuffers, packaging
+# and protobuf) are only for tools/eval_layout.py. Test tools only, never in the app.
+# Hashes are for this PC's CPython 3.13 manylinux x86_64 wheels (add more hashes for other platforms).
+pillow==13.0.0 \
+    --hash=sha256:5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582
+numpy==2.5.5 \
+    --hash=sha256:824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4
+opencv-python-headless==4.13.0.92 \
+    --hash=sha256:0bd48544f77c68b2941392fcdf9bcd2b9cdf00e98cb8c29b2455d194763cf99e
+onnxruntime==1.32.0 \
+    --hash=sha256:02ea12a28c069ea8510093d95a7f6ff8126bfd9fc5c0d3381c03b80fb2b424ba
+flatbuffers==25.12.19 \
+    --hash=sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4
+packaging==26.4 \
+    --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+protobuf==7.36.2 \
+    --hash=sha256:89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2
