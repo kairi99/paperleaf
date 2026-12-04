@@ -12,10 +12,15 @@
 </head>
 <body>
 <h1>Model speed spike</h1>
-<p>Runs the segmentation model 50 times per runtime and backend on one generated page. Nothing leaves this page.</p>
+<p>Runs the segmentation model 3 warm-up and 30 timed times per runtime and backend on one generated page. Nothing leaves this page.</p>
+<p id="ver"></p>
 <p id="ua"></p>
+<p id="status"></p>
 <button id="run">Run</button> <button id="copy" disabled>Copy results</button>
 <pre id="out"></pre>
+<script>
+setTimeout(function () { if (!window.spikeReady) document.getElementById('status').textContent = 'Script failed to load' }, 5000)
+</script>
 <script type="module" src="./spike.ts"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 // Copies the runtime files (wasm + loaders) from node_modules into public/vendor/ so they are served from our own origin.
+// ORT: plain build for the wasm entry, asyncify build for the webgpu entry (1.31.1 file names).
 // Also copies the Android app's TFLite model into public/models/ (one copy in the repo), after checking tools/models.sha256.
 import { cpSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -7,7 +8,7 @@ mkdirSync('public/vendor/litert', { recursive: true })
 mkdirSync('public/vendor/ort', { recursive: true })
 for (const f of ['litert_wasm_internal.js', 'litert_wasm_internal.wasm'])
   cpSync(`${n}@litertjs/core/wasm/${f}`, `public/vendor/litert/${f}`)
-for (const f of ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'])
+for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm'])
   cpSync(`${n}onnxruntime-web/dist/${f}`, `public/vendor/ort/${f}`)
 
 const model = '../app/src/main/assets/fairscan-segmentation-model.tflite'

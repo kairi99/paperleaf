@@ -1,13 +1,26 @@
-import { loadLiteRt, loadAndCompile, Tensor } from '@litertjs/core'
-import * as ort from 'onnxruntime-web/webgpu'
+import { loadLiteRt, loadAndCompile, Tensor, setWebGpuDevice } from '@litertjs/core'
 
 const base = import.meta.env.BASE_URL
-const N = 50
-const out = document.getElementById('out')!
-const copyBtn = document.getElementById('copy') as HTMLButtonElement
-document.getElementById('ua')!.textContent = navigator.userAgent
+const WARM = 3
+const N = 30
+const $ = (id: string) => document.getElementById(id)!
+const out = $('out')
+const status = $('status')
+const runBtn = $('run') as HTMLButtonElement
+const copyBtn = $('copy') as HTMLButtonElement
+$('ua').textContent = navigator.userAgent
+$('ver').textContent = `Build ${__BUILD__} (page loaded ${new Date().toISOString()})`
 const lines: string[] = []
 const log = (s: string) => { lines.push(s); out.textContent = lines.join('\n') }
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+// rAF alone never fires in a background tab, so race it with a timer.
+const frame = () => new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 50) })
+const showErr = (e: unknown) => log(`ERROR: ${msg(e)}`)
+window.addEventListener('error', (e) => showErr(e.error ?? e.message))
+window.addEventListener('unhandledrejection', (e) => showErr(e.reason))
+
+let t0 = 0
+const step = async (s: string) => { status.textContent = `${s} (${((performance.now() - t0) / 1000).toFixed(0)} s)`; await frame() }
 
 // Same input handling as the Android DocumentDetector: bilinear resize to 256x256, (x - 127.5) / 127.5, NHWC float32.
 async function input(): Promise<Float32Array> {
@@ -26,18 +39,32 @@ const stats = (ms: number[]) => {
   return `median ${s[Math.floor(s.length / 2)].toFixed(1)} ms, p95 ${s[Math.floor(s.length * 0.95)].toFixed(1)} ms`
 }
 
+class Unavailable extends Error {}
+async function gpuDevice() {
+  const adapter = await (navigator as any).gpu?.requestAdapter()
+  if (!adapter) throw new Unavailable('WebGPU not available')
+  return adapter.requestDevice()
+}
+
 async function time(name: string, setup: () => Promise<() => Promise<void>>) {
   try {
+    await step(`${name}: loading model…`)
     const run = await setup()
-    await run() // warm-up
+    for (let i = 0; i < WARM; i++) { await step(`${name}: warm-up ${i + 1}/${WARM}`); await run() }
     const ms: number[] = []
-    for (let i = 0; i < N; i++) { const t = performance.now(); await run(); ms.push(performance.now() - t) }
+    for (let i = 0; i < N; i++) {
+      await step(`${name}: run ${i + 1}/${N}`)
+      const t = performance.now(); await run(); ms.push(performance.now() - t)
+    }
     log(`${name}: ${stats(ms)}`)
-  } catch (e) { log(`${name}: FAILED ${e instanceof Error ? e.message : e}`) }
+  } catch (e) { log(`${name}: ${e instanceof Unavailable ? msg(e) : 'FAILED ' + msg(e)}`) }
 }
 
 async function litert(x: Float32Array, accelerator: 'wasm' | 'webgpu') {
-  await time(`LiteRT.js ${accelerator}`, async () => {
+  await time(`LiteRT ${accelerator}`, async () => {
+    if (accelerator === 'webgpu') {
+      setWebGpuDevice(await gpuDevice())
+    }
     const model = await loadAndCompile(`${base}models/fairscan-segmentation-model.tflite`, { accelerator })
     return async () => {
       let t = new Tensor(x, [1, 256, 256, 3])
@@ -52,25 +79,34 @@ async function litert(x: Float32Array, accelerator: 'wasm' | 'webgpu') {
 
 async function onnx(x: Float32Array, ep: 'wasm' | 'webgpu') {
   await time(`ONNX Runtime Web ${ep}`, async () => {
+    if (ep === 'webgpu') await gpuDevice()
+    // wasm entry ships the plain build, webgpu entry the asyncify build; both load from wasmPaths. No threads: GitHub Pages cannot send COOP/COEP.
+    const ort = ep === 'wasm' ? await import('onnxruntime-web/wasm') : await import('onnxruntime-web/webgpu')
     ort.env.wasm.numThreads = 1
-    ort.env.wasm.wasmPaths = `${base}vendor/ort/`
+    ort.env.wasm.wasmPaths = `${location.origin}${base}vendor/ort/`
     const s = await ort.InferenceSession.create(`${base}models/fairscan-segmentation-model.onnx`, { executionProviders: [ep] })
     const name = s.inputNames[0]
     return async () => { const r = await s.run({ [name]: new ort.Tensor('float32', x, [1, 256, 256, 3]) }); await r[s.outputNames[0]].getData() }
   })
 }
 
-document.getElementById('run')!.addEventListener('click', async () => {
-  lines.length = 0
-  const x = await input()
-  await loadLiteRt(`${base}vendor/litert/`)
-  const gpu = 'gpu' in navigator
-  log(`WebGPU in this browser: ${gpu}`)
-  await litert(x, 'wasm')
-  if (gpu) await litert(x, 'webgpu')
-  await onnx(x, 'wasm')
-  if (gpu) await onnx(x, 'webgpu')
-  log('done')
-  copyBtn.disabled = false
+runBtn.addEventListener('click', async () => {
+  runBtn.disabled = true; copyBtn.disabled = true
+  lines.length = 0; out.textContent = ''
+  t0 = performance.now()
+  try {
+    await step('Running…')
+    const x = await input()
+    await step('LiteRT: loading runtime…')
+    await loadLiteRt(`${base}vendor/litert/litert_wasm_internal.js`)
+    await litert(x, 'wasm')
+    await litert(x, 'webgpu')
+    await onnx(x, 'wasm')
+    await onnx(x, 'webgpu')
+    log('done')
+  } catch (e) { showErr(e) }
+  status.textContent = `Finished in ${((performance.now() - t0) / 1000).toFixed(0)} s`
+  runBtn.disabled = false; copyBtn.disabled = false
 })
 copyBtn.addEventListener('click', () => navigator.clipboard.writeText(`${navigator.userAgent}\n${lines.join('\n')}`))
+;(window as any).spikeReady = true
