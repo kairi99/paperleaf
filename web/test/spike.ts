@@ -19,6 +19,14 @@ const showErr = (e: unknown) => log(`ERROR: ${msg(e)}`)
 window.addEventListener('error', (e) => showErr(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => showErr(e.reason))
 
+// Tiny modules holding one SIMD / one relaxed-SIMD instruction; validate() says whether this browser parses them.
+const mod = (ops: number[]) => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, ops.length + 4, 1, ops.length + 2, 0, ...ops, 11])
+const v128 = [0xfd, 12, ...new Array(16).fill(0)]
+const simd = WebAssembly.validate(mod([...v128, 0x1a]))
+const relaxed = WebAssembly.validate(mod([...v128, 0xfd, 0x81, 2, 0x1a]))
+const yn = (b: boolean) => (b ? 'yes' : 'no')
+$('features').textContent = `Browser features: WebAssembly SIMD ${yn(simd)}, relaxed SIMD ${yn(relaxed)}, WebGPU ${yn(!!(navigator as any).gpu)}`
+
 let t0 = 0
 const step = async (s: string) => { status.textContent = `${s} (${((performance.now() - t0) / 1000).toFixed(0)} s)`; await frame() }
 
@@ -60,8 +68,16 @@ async function time(name: string, setup: () => Promise<() => Promise<void>>) {
   } catch (e) { log(`${name}: ${e instanceof Unavailable ? msg(e) : 'FAILED ' + msg(e)}`) }
 }
 
+// Loaded lazily and once; a failed load (even an Emscripten abort) stays inside this promise so other candidates still run.
+let liteRt: Promise<void> | undefined
+const loadRuntime = () => liteRt ??= (async () => {
+  if (!simd) throw new Unavailable('not supported on this browser (needs SIMD)')
+  await loadLiteRt(`${base}vendor/litert/litert_wasm_compat_internal.js`)
+})()
+
 async function litert(x: Float32Array, accelerator: 'wasm' | 'webgpu') {
   await time(`LiteRT ${accelerator}`, async () => {
+    await loadRuntime()
     if (accelerator === 'webgpu') {
       setWebGpuDevice(await gpuDevice())
     }
@@ -97,8 +113,6 @@ runBtn.addEventListener('click', async () => {
   try {
     await step('Running…')
     const x = await input()
-    await step('LiteRT: loading runtime…')
-    await loadLiteRt(`${base}vendor/litert/litert_wasm_internal.js`)
     await litert(x, 'wasm')
     await litert(x, 'webgpu')
     await onnx(x, 'wasm')
