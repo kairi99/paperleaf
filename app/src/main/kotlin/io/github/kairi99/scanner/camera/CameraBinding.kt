@@ -17,6 +17,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.ZoomState
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -83,12 +84,16 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
     private var imageCapture: ImageCapture? = null
     private var camera: Camera? = null
     private var observedState: LiveData<CameraState>? = null
+    private var observedZoom: LiveData<ZoomState>? = null
     private var started = false // between onStart and onStop of the screen
     private var retries = 0
 
     private val stateObserver = Observer<CameraState> { state ->
         vm.cameraReady = state.type == CameraState.Type.OPEN
         vm.cameraProblem = state.error != null
+    }
+    private val zoomObserver = Observer<ZoomState> { z ->
+        vm.minZoom = z.minZoomRatio; vm.maxZoom = z.maxZoomRatio; vm.zoom = z.zoomRatio
     }
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayChanged(displayId: Int) = bindIfNeeded()
@@ -117,6 +122,8 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
         started = false
         observedState?.removeObserver(stateObserver)
         observedState = null
+        observedZoom?.removeObserver(zoomObserver)
+        observedZoom = null
         analysis?.clearAnalyzer()
         analysis = null; imageCapture = null; camera = null
         vm.unbind()
@@ -136,6 +143,14 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
         camera?.cameraControl?.enableTorch(on)
     }
 
+    /** Pinch or pill: zooms preview, analysis and photo together (CameraX crops the sensor for all of them). */
+    fun setZoom(ratio: Float) {
+        val z = clampZoom(ratio, vm.minZoom, vm.maxZoom)
+        if (!zoomChanged(z, vm.zoom)) return
+        vm.zoom = z
+        camera?.cameraControl?.setZoomRatio(z)
+    }
+
     fun bindIfNeeded() {
         val view = previewView ?: return
         val display = view.display ?: return
@@ -151,6 +166,7 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
         try {
             if (!cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) throw IllegalStateException("no back camera")
             observedState?.removeObserver(stateObserver)
+            observedZoom?.removeObserver(zoomObserver)
             analysis?.clearAnalyzer()
             cameraProvider.unbindAll()
             vm.outline = null
@@ -183,6 +199,8 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
             vm.photoTaker = ::takePhoto
             vm.hasFlash = bound.cameraInfo.hasFlashUnit()
             if (vm.torchOn && vm.hasFlash) bound.cameraControl.enableTorch(true)
+            if (zoomChanged(vm.zoom, 1f)) bound.cameraControl.setZoomRatio(vm.zoom) // a new binding (rotation) keeps the zoom
+            observedZoom = bound.cameraInfo.zoomState.also { it.observe(activity, zoomObserver) }
             vm.cameraProblem = false
             retries = 0
             observedState = bound.cameraInfo.cameraState.also { it.observe(activity, stateObserver) }
@@ -224,7 +242,8 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
     /**
      * Writes a photo into [file] with CameraX's own EXIF orientation. Throws when the camera cannot take it. The photo
      * is the full 4:3 camera image (no ViewPort crop), so its width and height must be 4:3, not the screen's shape:
-     * the phone must check this (Task 7). Auto-capture edges, "Move back" and corners are those of the full camera
+     * the phone must check this (Task 7). Zoom does not change this: CameraX zooms by cropping the sensor region of the
+     * camera itself, so preview, analysis and photo all show the same zoomed 4:3 frame. Auto-capture edges, "Move back" and corners are those of the full camera
      * frame, which can reach slightly outside the visible preview.
      */
     private suspend fun takePhoto(file: File) {

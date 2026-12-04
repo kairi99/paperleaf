@@ -29,17 +29,15 @@ This is a plain-English check of what ships in the release APK, not legal advice
 
 Not in the APK: tessdata_best, DejaVu and Liberation test fonts, the ONNX file, Python test packages, desktop PDFBox, Bouncy Castle (excluded), litert-gpu (in the Gradle cache but not on the release classpath).
 
-## Decisions (2026-12-03)
+## Notes on the two models
 
-The maintainer decided:
+1. FairScan segmentation model: the model is GPLv3, but its training photos are CC BY-NC-SA 4.0 (non-commercial, share-alike), and whether that licence reaches the trained model is unsettled. Paperleaf is free of charge, and this point will be reviewed before any commercial use.
+2. PP-DocLayout-S: the model card says Apache-2.0 and that it was "trained on a self-built dataset containing Chinese and English papers, magazines, contracts, books, exams and research reports using PicoDet-S", with no licence or source published for that data. The file in the app was converted from a community ONNX copy (https://huggingface.co/stefanj0/PP-DocLayout-S-ONNX) of PaddlePaddle's model; the conversion matched that copy's outputs in tests.
 
-1. FairScan segmentation model: KEEP. The model is GPLv3 but its training photos are CC BY-NC-SA 4.0 (non-commercial, share-alike); whether that reaches the trained model is unsettled. Paperleaf is distributed free of charge, and this will be revisited before any commercial use.
-2. PP-DocLayout-S: KEEP the current file. The model card says Apache-2.0 and that it was "trained on a self-built dataset containing Chinese and English papers, magazines, contracts, books, exams and research reports using PicoDet-S", with no licence or source published for that data. The file in the app was converted from a community ONNX copy (https://huggingface.co/stefanj0/PP-DocLayout-S-ONNX) of PaddlePaddle's model; the conversion matched that copy's outputs in tests.
+## Smaller notes
 
-## Open points
+LiteRT's native library contains third-party code (XNNPACK, ruy, flatbuffers, Eigen-style parts) that are not listed one by one; OpenCV's bundled library licence texts are referenced, not copied; the ITT notify code is BSD-3 or GPLv2 (we rely on the BSD option); Liberation Sans' exact version string was not confirmed (2.x inferred from the font's copyright lines). None looks incompatible.
 
-1. Smaller points: LiteRT's native library contains third-party code (XNNPACK, ruy, flatbuffers, Eigen-style parts) that are not listed one by one; OpenCV's bundled library licence texts are referenced, not copied; the ITT notify code is BSD-3 or GPLv2 (we rely on the BSD option); Liberation Sans' exact version string was not confirmed (2.x inferred from the font's copyright lines). None looks incompatible.
-
-## Resolved
+## Excluded dependency
 
 - `com.google.android.odml:image:1.0.0-beta1` ("Android Software Development Kit License", not open source) was pulled in by `litert-support`. Our code only uses `FileUtil`, `TensorImage`, `ImageProcessor` and the resize/normalize ops, not the MlImage adapter that needs it, so `app/build.gradle.kts` now excludes the group. It no longer appears on `releaseRuntimeClasspath`; both release APKs pass `tools/check_apk.py` with `--mapping`.

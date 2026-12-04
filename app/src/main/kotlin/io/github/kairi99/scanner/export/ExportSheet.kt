@@ -59,6 +59,7 @@ import io.github.kairi99.scanner.R
 import io.github.kairi99.scanner.document.limitName
 import io.github.kairi99.scanner.settings.SwitchPalette
 import io.github.kairi99.scanner.nav.WordAction
+import io.github.kairi99.scanner.ui.components.SheetBars
 import io.github.kairi99.scanner.ui.components.ClearIcon
 import io.github.kairi99.scanner.ui.components.ClearIcons
 import io.github.kairi99.scanner.ui.components.ClearText
@@ -129,8 +130,9 @@ fun ExportSheet(
         onDismissRequest = close, sheetState = sheetState, shape = ClearShapes.Sheet, containerColor = Clear.colors.sheet,
         dragHandle = { Box(Modifier.padding(top = ClearSpacing.s, bottom = ClearSpacing.m).size(36.dp, 4.dp).clip(CircleShape).background(Clear.colors.edge)) },
     ) {
+        SheetBars()
         Column(
-            Modifier.fillMaxWidth().fullHeightAtLargeText().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().fullHeightAtLargeText().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = ClearSpacing.l, end = ClearSpacing.l, bottom = 28.dp),
         ) {
             val progress = vm.progress

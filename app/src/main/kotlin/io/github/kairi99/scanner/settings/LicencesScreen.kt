@@ -42,7 +42,32 @@ fun LicencesScreen(onBack: () -> Unit) {
         Header(stringResource(R.string.settings_licences), onBack)
         if (loading) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingRing(announce = true) }
         else SelectionContainer(Modifier.weight(1f)) {
-            ClearText(text, Modifier.verticalScroll(rememberScrollState()).padding(ClearSpacing.l), style = Clear.type.footnote)
+            ClearText(remember(text) { joinParagraphs(text) }, Modifier.verticalScroll(rememberScrollState()).padding(ClearSpacing.l), style = Clear.type.footnote)
         }
     }
+}
+
+private val KEY_LINE = Regex("^[A-Za-z][A-Za-z0-9 ()./_-]*:\\s+\\S")
+
+/**
+ * Display text for NOTICE: leading indentation is dropped; blank lines stay paragraph breaks; "-", "*", "|" lines and
+ * "Key: value" lines start a new line; any other line joins the line before it when that line is text or a key line and
+ * this one is indented at least as far (a hard-wrapped paragraph, or a deeper continuation of a value).
+ */
+internal fun joinParagraphs(text: String): String {
+    val out = StringBuilder()
+    var prevJoinable = false
+    var prevIndent = 0
+    for (raw in text.lines()) {
+        val line = raw.trim()
+        val indent = raw.length - raw.trimStart().length
+        val special = line.isNotEmpty() && line.first() in "-*|"
+        val key = !special && KEY_LINE.containsMatchIn(line)
+        val joins = line.isNotEmpty() && !special && !key && prevJoinable && indent >= prevIndent
+        if (out.isNotEmpty()) out.append(if (joins) " " else "\n")
+        out.append(line)
+        prevJoinable = line.isNotEmpty() && !special
+        prevIndent = indent
+    }
+    return out.toString()
 }

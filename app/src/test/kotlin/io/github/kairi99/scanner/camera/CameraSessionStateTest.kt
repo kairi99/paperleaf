@@ -459,3 +459,21 @@ class CameraSessionStateTest {
         assertThat(s.captureKind).isEqualTo(CaptureKind.CardBack("p1"))
     }
 }
+
+class ManualDefaultMigrationTest {
+    @Test fun firstLaunchTurnsAutoOffOnceAndKeepsLaterChoice() {
+        val setting = FakeSetting(true) // Auto chosen under 1.0.x
+        var done = false
+        val run = { migrateManualDefault({ done }, { done = true }, setting) }
+        run()
+        assertThat(setting.value).isFalse()
+        assertThat(done).isTrue()
+        setting.set(true) // the user turns it back on
+        run() // next launch
+        assertThat(setting.value).isTrue()
+    }
+
+    @Test fun defaultIsManual() {
+        assertThat(AUTO_CAPTURE_DEFAULT).isFalse()
+    }
+}

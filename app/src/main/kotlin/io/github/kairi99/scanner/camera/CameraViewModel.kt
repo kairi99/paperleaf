@@ -48,6 +48,9 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
     var cameraReady by mutableStateOf(false)
     var hasFlash by mutableStateOf(false)
     var torchOn by mutableStateOf(false)
+    var zoom by mutableStateOf(1f) // starts at 1x with each new session (screen opening)
+    var maxZoom by mutableStateOf(1f)
+    var minZoom by mutableStateOf(1f)
 
     /** Set by the binding of the screen that is showing; null otherwise. */
     @Volatile var detector: DocumentDetector? = null; private set

@@ -18,8 +18,19 @@ interface AutoCaptureSetting {
     fun set(auto: Boolean)
 }
 
-/** SharedPreferences key of the Auto/Manual choice (true is Auto, the default). Settings must use this key. */
+/** SharedPreferences key of the Auto/Manual choice (true is Auto; the default is Manual, [AUTO_CAPTURE_DEFAULT]). Settings must use this key. */
 const val AUTO_CAPTURE_KEY = "auto_capture"
+const val AUTO_CAPTURE_DEFAULT = false
+
+/** SharedPreferences key that records the version 1.1.0 switch to Manual ([migrateManualDefault]). */
+const val MANUAL_DEFAULT_MIGRATED_KEY = "manual_default_migrated"
+
+/** Once, on the first launch of 1.1.0: Manual for everyone, even if Auto was chosen before. Later choices are left alone. */
+fun migrateManualDefault(isDone: () -> Boolean, markDone: () -> Unit, setting: AutoCaptureSetting) {
+    if (isDone()) return
+    setting.set(false)
+    markDone()
+}
 
 /** What the camera is for: a new scan, more pages for an existing one, or one new photo for one side of a page. */
 sealed interface CameraMode {

@@ -224,7 +224,8 @@ fun SideBySideOrStacked(
         val w = constraints.maxWidth
         val gap = ClearSpacing.s.roundToPx()
         val sw = if (equal) (w - gap) / 2 else secondaryWidth.roundToPx() // equal: two halves (Rename / Add pages)
-        if (fitsSideBySide(w, sw, gap, sec.maxIntrinsicWidth(0), pri.maxIntrinsicWidth(0))) {
+        // Height must be unbounded: with 0, an Icon's painter intrinsic width is scaled to 0 dp, so buttons with an icon under-reported by 24 dp.
+        if (fitsSideBySide(w, sw, gap, sec.maxIntrinsicWidth(Constraints.Infinity), pri.maxIntrinsicWidth(Constraints.Infinity))) {
             val a = sec.measure(Constraints(sw, sw, 0, Constraints.Infinity))
             val b = pri.measure(Constraints(w - sw - gap, w - sw - gap, 0, Constraints.Infinity))
             val h = maxOf(a.height, b.height)

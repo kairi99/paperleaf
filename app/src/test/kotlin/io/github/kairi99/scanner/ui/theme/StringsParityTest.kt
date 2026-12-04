@@ -45,7 +45,7 @@ class StringsParityTest {
     }
 
     /** Words and format names that are the same in both languages. Keep this list tiny. */
-    private val sameInBoth = setOf("camera_capture_manual", "filter_eco", "export_format_pdf", "export_format_word")
+    private val sameInBoth = setOf("camera_capture_manual", "camera_zoom", "filter_eco", "export_format_pdf", "export_format_word")
 
     @Test fun allStringsTranslated() {
         val untranslated = en.filter { (k, v) -> '#' !in k && k !in sameInBoth && es[k] == v }.keys

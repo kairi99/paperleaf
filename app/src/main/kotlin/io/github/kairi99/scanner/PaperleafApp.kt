@@ -7,7 +7,10 @@ import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.content.edit
 import io.github.kairi99.scanner.camera.AUTO_CAPTURE_KEY
+import io.github.kairi99.scanner.camera.AUTO_CAPTURE_DEFAULT
 import io.github.kairi99.scanner.camera.AutoCaptureSetting
+import io.github.kairi99.scanner.camera.MANUAL_DEFAULT_MIGRATED_KEY
+import io.github.kairi99.scanner.camera.migrateManualDefault
 import io.github.kairi99.scanner.capture.CapturePipeline
 import io.github.kairi99.scanner.capture.JpegPageDetector
 import io.github.kairi99.scanner.detection.DocumentDetector
@@ -43,9 +46,9 @@ import java.time.ZoneId
 class PaperleafApp : Application() {
     val settings: SharedPreferences by lazy { getSharedPreferences("paperleaf_settings", MODE_PRIVATE) }
 
-    /** The Auto/Manual choice, stored under [AUTO_CAPTURE_KEY]. Auto is the default. */
+    /** The Auto/Manual choice, stored under [AUTO_CAPTURE_KEY]. Manual is the default ([AUTO_CAPTURE_DEFAULT]). */
     val autoCaptureSetting = object : AutoCaptureSetting {
-        override fun get() = settings.getBoolean(AUTO_CAPTURE_KEY, true)
+        override fun get() = settings.getBoolean(AUTO_CAPTURE_KEY, AUTO_CAPTURE_DEFAULT)
         override fun set(auto: Boolean) = settings.edit { putBoolean(AUTO_CAPTURE_KEY, auto) }
     }
 
@@ -139,6 +142,9 @@ class PaperleafApp : Application() {
         CoroutineScope(Dispatchers.IO).launch { File(cacheDir, "thumbs").deleteRecursively() }  // old thumbnails, replaced by previews/
         CoroutineScope(Dispatchers.IO).launch { com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(this@PaperleafApp) } // loads PdfBox's font and glyph lists
         CoroutineScope(Dispatchers.IO).launch { exportFiles.cleanOld() }
+        migrateManualDefault(
+            { settings.getBoolean(MANUAL_DEFAULT_MIGRATED_KEY, false) }, { settings.edit { putBoolean(MANUAL_DEFAULT_MIGRATED_KEY, true) } }, autoCaptureSetting,
+        )
         applyNightMode(theme.choice) // no change, so no restart, when it already matches
         settings // starts reading the file in the background, so the first read on the main thread does not wait
     }

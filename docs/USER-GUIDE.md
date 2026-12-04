@@ -10,9 +10,10 @@ English first. La versión en español empieza más abajo: [Guía de usuario en 
 2. Choose **Document** or **ID card** at the top.
 3. Choose **Auto** or **Manual**.
    - **Auto**: point the camera at a page. When it says "Hold steady", keep still. The photo is taken for you.
-   - **Manual**: line up the page and tap **Take photo**.
-4. Use **Flash on** or **Flash off** if the light is poor.
-5. Tap **Done** when you have all your pages.
+   - **Manual** (the default): line up the page and tap **Take photo**. You can turn Auto on in **Settings**.
+4. Pinch the preview to zoom in, or tap the zoom button above the shutter to switch between 1× and 2×.
+5. Use **Flash on** or **Flash off** if the light is poor.
+6. Tap **Done** when you have all your pages.
 
 **ID cards.** Scan the front. Paperleaf then says "Now scan the back". Both sides go on one page.
 
@@ -93,9 +94,10 @@ Signatures stay on your phone and are only added to pages you choose.
 2. Elige **Documento** o **Documento de identidad** en la parte superior.
 3. Elige **Automático** o **Manual**.
    - **Automático**: apunta la cámara a una página. Cuando diga "No te muevas", quédate quieto. La foto se hace sola.
-   - **Manual**: encuadra la página y toca **Tomar foto**.
-4. Usa **Flash activado** o **Flash desactivado** si hay poca luz.
-5. Toca **Listo** cuando tengas todas las páginas.
+   - **Manual** (la opción por defecto): encuadra la página y toca **Tomar foto**. Puedes activar el modo automático en **Ajustes**.
+4. Junta o separa los dedos sobre la vista previa para acercar, o toca el botón de zoom sobre el obturador para cambiar entre 1× y 2×.
+5. Usa **Flash activado** o **Flash desactivado** si hay poca luz.
+6. Toca **Listo** cuando tengas todas las páginas.
 
 **Documentos de identidad.** Escanea el anverso. Paperleaf te dirá "Ahora escanea el reverso". Las dos caras quedan en una sola página.
 

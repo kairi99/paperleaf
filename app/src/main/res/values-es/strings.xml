@@ -16,6 +16,9 @@
     <string name="camera_mode_id_card">Documento de identidad</string>
     <string name="camera_capture_auto">Automático</string>
     <string name="camera_capture_manual">Manual</string>
+    <string name="camera_zoom">Zoom</string>
+    <string name="camera_zoom_state">%1$s veces</string>
+    <string name="camera_zoom_switch">Cambiar zoom</string>
     <string name="camera_take_photo">Tomar foto</string>
     <string name="camera_prompt_retake_page">Repetir página</string>
     <string name="camera_prompt_find_page">Apunta la cámara a una página</string>

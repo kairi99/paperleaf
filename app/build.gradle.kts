@@ -27,12 +27,12 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", appName)
     }
 
-    // One APK per processor, no universal APK. versionCode = base(1) * 10 + ABI index, set in androidComponents below.
+    // One APK per processor, no universal APK. versionCode = base(3) * 10 + ABI index, set in androidComponents below.
     splits {
         abi {
             isEnable = true
@@ -97,7 +97,7 @@ androidComponents {
         val abiIndex = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
         variant.outputs.forEach { output ->
             val abi = output.filters.firstOrNull { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }?.identifier
-            if (abi != null) output.versionCode.set(1 * 10 + abiIndex.getValue(abi))
+            if (abi != null) output.versionCode.set(3 * 10 + abiIndex.getValue(abi))
         }
     }
 }

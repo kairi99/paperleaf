@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.kairi99.scanner.R
 import io.github.kairi99.scanner.settings.SwitchPalette
+import io.github.kairi99.scanner.ui.components.SheetBars
 import io.github.kairi99.scanner.ui.components.GroupedListRow
 import io.github.kairi99.scanner.ui.components.ClearText
 import io.github.kairi99.scanner.ui.components.LoadingRing
@@ -93,8 +94,9 @@ fun WatermarkSheet(
     }
     val base by produceState<Bitmap?>(null, loadPreview) { value = try { loadPreview() } catch (e: Exception) { null } }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = ClearShapes.Sheet, containerColor = Clear.colors.sheet) {
+        SheetBars()
         Column(
-            Modifier.fillMaxWidth().fullHeightAtLargeText().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = ClearSpacing.xl).padding(bottom = ClearSpacing.l),
+            Modifier.fillMaxWidth().fullHeightAtLargeText().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = ClearSpacing.xl).padding(bottom = ClearSpacing.l),
             verticalArrangement = Arrangement.spacedBy(ClearSpacing.l),
         ) {
             ClearText(stringResource(R.string.wm_title), Modifier.semantics { heading() }, style = Clear.type.headline)

@@ -14,15 +14,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -221,7 +223,7 @@ private fun Areas(vm: CheckWordViewModel, state: WordPageState.Ready, wDp: Float
     }
 }
 
-/** .wb: Text solid blue 1.75 dp, Picture dashed purple; selected 4 dp with a tint and a soft ring. .tag: 21 dp pill above the corner. */
+/** .wb: Text solid blue 1.75 dp, Picture dashed purple; selected 4 dp with a tint and a soft ring. .tag: 24 dp pill outside the area. */
 @Composable
 private fun Outline(a: ShownArea, r: Rect4, selected: Boolean, pageW: Float, pageH: Float) {
     val picture = !a.asText
@@ -243,17 +245,20 @@ private fun Outline(a: ShownArea, r: Rect4, selected: Boolean, pageW: Float, pag
             a.asText -> R.string.word_chip_text to ClearIcons.Text
             else -> R.string.word_chip_picture to ClearIcons.Photos
         }
-        Row(
-            Modifier.layout { m, _ -> // above the corner (mockup), or inside it when that would leave the page
-                val p = m.measure(Constraints())
-                val d = density
-                val o = chipOffset(r.left * d, r.top * d, p.width.toFloat(), p.height.toFloat(), pageW * d, 3 * d, 2 * d)
-                layout(0, 0) { p.place(IntOffset(o.first.roundToInt(), o.second.roundToInt())) }
-            }.heightIn(min = 21.dp).clip(RoundedCornerShape(11.dp)).background(colour).padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // A fixed 24 dp circle at the top-left corner, whatever the area size (it may overflow a thin area).
+        Box(Modifier.align(Alignment.TopStart).offset(3.dp, 3.dp).requiredSize(24.dp).clip(CircleShape).background(colour), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(14.dp), tint = Color.White)
-            androidx.compose.material3.Text(stringResource(label), color = Color.White, style = Clear.type.caption.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp), maxLines = 1)
+        }
+        if (selected) {
+            // The label sits just outside the area: above it, or below when the page ends right above the area.
+            val above = r.top >= 28f
+            Box(
+                Modifier.align(Alignment.TopStart).wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .offset(0.dp, if (above) (-28).dp else (r.bottom - r.top + 4).dp).height(24.dp).clip(CircleShape).background(colour).padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.Text(stringResource(label), color = Color.White, style = Clear.type.caption.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp), maxLines = 1)
+            }
         }
     }
 }

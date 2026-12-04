@@ -247,7 +247,7 @@ private fun ApplyAllBar(onClick: () -> Unit) {
 @Composable
 private fun ToolButton(tool: Tool) {
     Column(
-        Modifier.widthIn(min = 64.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = tool.onClick),
+        Modifier.widthIn(min = 64.dp).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = tool.onClick).padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ClearSpacing.xs, Alignment.CenterVertically),
     ) {
         ClearIcon(tool.icon, null, role = IconRole.Accent)

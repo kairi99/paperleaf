@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.kairi99.scanner.R
+import io.github.kairi99.scanner.ui.components.SheetBars
 import io.github.kairi99.scanner.ui.components.ClearIcon
 import io.github.kairi99.scanner.ui.components.ClearIcons
 import io.github.kairi99.scanner.ui.components.ClearText
@@ -65,8 +66,9 @@ fun PasswordSheet(isOn: Boolean, onDone: (CharArray, CharArray) -> Unit, onTurnO
     var shown by remember { mutableStateOf(false) }
     val ok = passwordValid(first.toCharArray(), second.toCharArray())
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = ClearShapes.Sheet, containerColor = Clear.colors.sheet) {
+        SheetBars()
         Column(
-            Modifier.fillMaxWidth().fullHeightAtLargeText().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = ClearSpacing.xl).padding(bottom = ClearSpacing.l),
+            Modifier.fillMaxWidth().fullHeightAtLargeText().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = ClearSpacing.xl).padding(bottom = ClearSpacing.l),
             verticalArrangement = Arrangement.spacedBy(ClearSpacing.m),
         ) {
             ClearText(stringResource(R.string.pw_title), Modifier.semantics { heading() }, style = Clear.type.headline)

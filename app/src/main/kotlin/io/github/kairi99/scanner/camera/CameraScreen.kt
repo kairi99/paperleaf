@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -220,7 +222,10 @@ private fun CameraContent(activity: ComponentActivity, vm: CameraViewModel, onDo
     }
 
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
+        // Pinch zooms; one finger does nothing here (no taps or drags exist on the preview).
+        modifier = Modifier.fillMaxSize().pointerInput(binding) {
+            detectTransformGestures { _, _, zoomChange, _ -> if (zoomChange != 1f) binding.setZoom(vm.zoom * zoomChange) }
+        },
         factory = { context ->
             PreviewView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -253,13 +258,13 @@ private fun CameraContent(activity: ComponentActivity, vm: CameraViewModel, onDo
             Row(Modifier.fillMaxSize()) {
                 // Top controls stay in the camera area, to the left of the panel.
                 top(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start)))
-                SidePanel(vm, ui, onDone, openLatest)
+                SidePanel(vm, ui, binding, onDone, openLatest)
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 top(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)))
                 Spacer(Modifier.weight(1f))
-                BottomBar(vm, ui, onDone, openLatest)
+                BottomBar(vm, ui, binding, onDone, openLatest)
             }
         }
     }
@@ -326,10 +331,11 @@ private fun ModeSwitch(vm: CameraViewModel, ui: CameraUi) {
 }
 
 @Composable
-private fun BottomBar(vm: CameraViewModel, ui: CameraUi, onDone: () -> Unit, onThumbnail: () -> Unit) {
+private fun BottomBar(vm: CameraViewModel, ui: CameraUi, binding: CameraBinding, onDone: () -> Unit, onThumbnail: () -> Unit) {
     val c = Clear.colors
     Column(Modifier.fillMaxWidth().clip(ClearShapes.Sheet).background(c.sheet), horizontalAlignment = Alignment.CenterHorizontally) {
         if (ui.showModeSwitch) Box(Modifier.padding(top = ClearSpacing.m)) { ModeSwitch(vm, ui) }
+        ZoomPill(vm, binding)
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(start = ClearSpacing.xl, end = ClearSpacing.xl, top = ClearSpacing.l, bottom = ClearSpacing.l),
@@ -345,7 +351,7 @@ private fun BottomBar(vm: CameraViewModel, ui: CameraUi, onDone: () -> Unit, onT
 
 /** Landscape: the same buttons in a full-height panel on the right edge. Thumbnail above the shutter, Done below it. */
 @Composable
-private fun SidePanel(vm: CameraViewModel, ui: CameraUi, onDone: () -> Unit, onThumbnail: () -> Unit) {
+private fun SidePanel(vm: CameraViewModel, ui: CameraUi, binding: CameraBinding, onDone: () -> Unit, onThumbnail: () -> Unit) {
     Box(Modifier.fillMaxHeight().clip(ClearShapes.SheetEnd).background(Clear.colors.sheet)) {
         Column(
             Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
@@ -354,10 +360,30 @@ private fun SidePanel(vm: CameraViewModel, ui: CameraUi, onDone: () -> Unit, onT
         ) {
             if (ui.showModeSwitch) ModeSwitch(vm, ui)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { if (!ui.retake) PageThumbnail(vm, ui, onThumbnail) }
+            ZoomPill(vm, binding)
             Shutter(ui, vm.cameraReady, onClick = vm::onShutter)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (!ui.retake) PrimaryButton(stringResource(R.string.action_done), onDone, Modifier.defaultMinSize(minWidth = 80.dp), enabled = ui.canFinish)
             }
+        }
+    }
+}
+
+/** The current zoom ("1×", "1.6×" while pinching). Tapping it switches 1× and 2×, for people who cannot pinch. Hidden when the camera cannot zoom. */
+@Composable
+private fun ZoomPill(vm: CameraViewModel, binding: CameraBinding) {
+    if (!canZoom(vm.maxZoom)) return
+    val label = stringResource(R.string.camera_zoom)
+    val state = stringResource(R.string.camera_zoom_state, zoomNumber(vm.zoom))
+    val action = stringResource(R.string.camera_zoom_switch)
+    Box(
+        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = action) { binding.setZoom(toggleZoom(vm.zoom, vm.maxZoom)) }
+            .semantics { contentDescription = label; stateDescription = state },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 32.dp).clip(CircleShape).background(Clear.colors.segmentBackground).padding(horizontal = ClearSpacing.m), contentAlignment = Alignment.Center) {
+            ClearText(formatZoom(vm.zoom), style = Clear.type.footnote.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
         }
     }
 }
