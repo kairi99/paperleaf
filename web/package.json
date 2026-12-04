@@ -1,0 +1,22 @@
+{
+  "name": "paperleaf-web",
+  "version": "0.1.0",
+  "description": "Paperleaf for iPhone: scan to PDF in the browser, fully on-device.",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/vendor.mjs && vite",
+    "build": "node scripts/vendor.mjs && tsc --noEmit && vite build",
+    "e2e": "playwright test"
+  },
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "devDependencies": {
+    "@litertjs/core": "2.6.0",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "onnxruntime-web": "1.31.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

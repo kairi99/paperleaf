@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paperleaf Web model speed spike</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 16px; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; }
+  pre { white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1>Model speed spike</h1>
+<p>Runs the segmentation model 50 times per runtime and backend on one generated page. Nothing leaves this page.</p>
+<p id="ua"></p>
+<button id="run">Run</button> <button id="copy" disabled>Copy results</button>
+<pre id="out"></pre>
+<script type="module" src="./spike.ts"></script>
+</body>
+</html>
