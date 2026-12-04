@@ -8,11 +8,12 @@ test('outline appears and capture adds a page', async ({ page }) => {
   await page.goto('/paperleaf/')
   const shutter = page.getByRole('button', { name: 'Take photo' })
   await expect(shutter).toBeVisible()
+  // two agreeing results are needed before the outline shows (as on Android)
   // the outline is drawn on the overlay canvas: wait for any non-transparent pixel
   await page.waitForFunction(() => {
     const c = document.querySelector<HTMLCanvasElement>('canvas.ov')!
     return c.width > 0 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)
-  }, null, { timeout: 2000 })
+  }, null, { timeout: 5000 })
   console.log(`outline after ${Date.now() - t0} ms`)
   // detections/s over 3 s, read from the counter the screen keeps
   const n0 = await page.evaluate(() => (window as { __detections?: number }).__detections ?? 0)

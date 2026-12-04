@@ -3,7 +3,7 @@ import { QuadStabilizer } from '../detect/stabilizer'
 import type { Quad } from '../detect/quad'
 import { type Detector, loadDetector } from '../detect/model'
 import { canvasSurface, capturePage, grabFrom } from '../camera/capture'
-import { mapQuadToView } from '../camera/mapping'
+import { OutlineAnimator } from '../camera/outline'
 import { CameraStream } from '../camera/stream'
 import { t } from '../i18n'
 import { session } from '../state'
@@ -76,18 +76,22 @@ export function showCamera(root: HTMLElement, opts: Opts): () => void {
     } finally { shut.disabled = false }
   }
 
-  function draw(q: Quad | null) {
+  const animator = new OutlineAnimator()
+  /** Redrawn on every animation frame from the animator, so a move is smooth at any detection rate. */
+  function draw(now: number) {
     const dpr = devicePixelRatio || 1, w = ov.clientWidth, h = ov.clientHeight
     if (ov.width !== Math.round(w * dpr) || ov.height !== Math.round(h * dpr)) { ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr) }
     const g = ov.getContext('2d')!
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h)
-    if (!q || !video.videoWidth) return
-    const m = mapQuadToView(q, video.videoWidth, video.videoHeight, 0, w, h)
+    const m = video.videoWidth && w > 0 && h > 0 ? animator.at(now, w, h) : null
+    if (!m) return
     g.beginPath(); m.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.closePath()
     g.fillStyle = 'rgba(255,255,255,.12)'; g.fill()
     g.lineWidth = 2.5; g.lineJoin = 'round'; g.strokeStyle = steady ? '#4fd69c' : '#fff'; g.stroke()
     for (const c of m) { g.beginPath(); g.arc(c.x, c.y, 7, 0, 7); g.fillStyle = '#2f6fe0'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke() }
   }
+  function frame(now: number) { if (!alive) return; draw(now); requestAnimationFrame(frame) }
+  requestAnimationFrame(frame)
 
   async function loop() {
     let detector: Detector
@@ -102,7 +106,7 @@ export function showCamera(root: HTMLElement, opts: Opts): () => void {
         const q = await detector.detect(video)
         steady = stab.update(q)
         stats.ms = performance.now() - t0; stats.n++
-        draw(q)
+        animator.result(q, video.videoWidth, video.videoHeight, ov.clientWidth, ov.clientHeight, performance.now())
       } catch (e) { console.error(e); await new Promise((r) => setTimeout(r, 500)) }
       const now = performance.now()
       if (now - stats.since >= 1000) { stats.perSec = (stats.n * 1000) / (now - stats.since); stats.n = 0; stats.since = now }
