@@ -3,6 +3,8 @@
 Paperleaf is a free document scanner for Android. It turns your phone camera into a scanner.
 You can make a PDF, a Word file or images from paper.
 
+**On iPhone?** Use [Paperleaf Web](https://kairi99.github.io/paperleaf/) in Safari — no App Store needed. On Android, download the app from the [latest release](https://github.com/kairi99/paperleaf/releases/latest) (see Install below).
+
 <p align="center">
   <img src="docs/screenshots/home.png" width="260" alt="Paperleaf home screen">
   <img src="docs/screenshots/edit.png" width="260" alt="Editing a scanned page">
@@ -32,6 +34,34 @@ See the [user guide](docs/USER-GUIDE.md) (English and Spanish).
 - Everything happens on your phone. Text is recognised on the phone too.
 - Scans and signatures stay on your phone until you export or share them.
 - Uninstalling the app, or moving to a new phone, removes your scans. Export what you want to keep.
+
+## Paperleaf Web (iPhone)
+
+Paperleaf Web is a version of Paperleaf that runs in Safari on iPhone. Open <https://kairi99.github.io/paperleaf/>.
+
+- Scan pages with the camera, fix the corners, rotate, and choose Enhance, B&W or Original.
+- Make a PDF and share it.
+- Works offline after your first visit. Available in English and Spanish.
+
+**Add it to your Home Screen:**
+
+1. Open <https://kairi99.github.io/paperleaf/> in **Safari**.
+2. Tap the **Share** button (the square with an arrow pointing up).
+3. Scroll down and tap **Add to Home Screen**.
+4. Tap **Add**. Paperleaf now has its own icon and opens full screen, like an app.
+5. The first time you scan, tap **Allow** when Safari asks to use the camera.
+
+Limits:
+
+- Nothing is saved. Pages are kept only until you share them.
+- Built and tested for iPhone Safari.
+- It has fewer features than the Android app: no filters beyond the three above, no import from the gallery, no image or Word export, no watermark, no automatic capture, no ID card mode, no saved scans, no signatures, no password PDFs and no text recognition.
+
+### Privacy
+
+- Nothing is uploaded or saved. All processing happens on your phone.
+- The app's own files are downloaded from GitHub Pages, so GitHub can see that the page was visited (IP address, time and browser). It never sees your scans.
+- Updates arrive automatically from this repository, so the repository is the app's trust anchor.
 
 ## Install
 

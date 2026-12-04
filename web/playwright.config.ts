@@ -16,11 +16,10 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: 'spike.spec.ts',
       use: { browserName: 'chromium', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${y4m}`] } },
     },
     // WebKit: iPhone-like viewport; the camera is faked by an init script (e2e/fakeCamera.ts).
-    { name: 'webkit', testIgnore: 'spike.spec.ts', use: { browserName: 'webkit', viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+    { name: 'webkit', use: { browserName: 'webkit', viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
   ],
   webServer: { command: 'npm run build && npx vite preview --port 4173', url: 'http://localhost:4173/paperleaf/', reuseExistingServer: true, timeout: 180_000 },
 })

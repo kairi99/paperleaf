@@ -7,7 +7,7 @@
   "cameraHelp": "Allow camera access for Paperleaf in Settings › Safari › Camera.",
   "cameraUnsupported": "This browser can't open the camera. Open Paperleaf in Safari on your iPhone.",
   "tryAgain": "Try again",
-  "build": "Build {0}",
+  "build": "{0}",
   "pagesTitle": "Pages",
   "lastPage": "Last page",
   "close": "Close",

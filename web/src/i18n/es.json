@@ -7,7 +7,7 @@
   "cameraHelp": "Permite el acceso a la cámara para Paperleaf en Ajustes › Safari › Cámara.",
   "cameraUnsupported": "Este navegador no puede abrir la cámara. Abre Paperleaf en Safari en tu iPhone.",
   "tryAgain": "Inténtalo de nuevo",
-  "build": "Versión {0}",
+  "build": "{0}",
   "pagesTitle": "Páginas",
   "lastPage": "Última página",
   "close": "Cerrar",

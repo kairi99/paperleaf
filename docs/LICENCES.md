@@ -26,6 +26,10 @@ This is a plain-English check of what ships in the release APK, not legal advice
 | Kotlin stdlib, coroutines, atomicfu, JetBrains annotations | 2.4.21 / 1.9.0 / 23.0.0 | Gradle | Apache-2.0 | yes | yes | https://kotlinlang.org |
 | Guava, failureaccess, JSR-305, Dagger, javax/jakarta inject, Error Prone, j2objc, AutoValue annotations, JSpecify | see Gradle | Gradle | Apache-2.0 | yes | yes | Maven Central POMs |
 | Checker Framework qualifiers | 3.43.0 | Gradle | MIT | yes | yes | https://checkerframework.org |
+| Paperleaf Web: FairScan model (ONNX conversion) | same model as v1.2.0, tf2onnx 1.16.1 | web/public/models/*.onnx | GPLv3 (no "or later" stated) | yes for GPLv3; training data unclear | yes | https://github.com/pynicolas/fairscan-segmentation-model |
+| Paperleaf Web: ONNX Runtime Web | 1.31.1 | web/public/vendor/ort | MIT | yes | yes | https://github.com/microsoft/onnxruntime |
+| Paperleaf Web: pdf-lib | 1.17.1 | bundled in the page | MIT | yes | yes | https://github.com/Hopding/pdf-lib |
+| Paperleaf Web: Inter font (Latin subset) | 4.1 | web/src/ui/inter-var.woff2 | SIL OFL 1.1 | yes | yes | https://github.com/rsms/inter |
 
 Not in the APK: tessdata_best, DejaVu and Liberation test fonts, the ONNX file, Python test packages, desktop PDFBox, Bouncy Castle (excluded), litert-gpu (in the Gradle cache but not on the release classpath).
 

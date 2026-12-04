@@ -73,3 +73,15 @@ done
 Project layout: `app/` is the Android app, `imaging/` is the image-processing library,
 `tools/` holds the checks and helper scripts. An overview of how the app works is in
 [DESIGN.md](DESIGN.md).
+
+## Building Paperleaf Web
+
+```bash
+cd web
+npm ci
+npm test        # unit tests
+npm run build   # type-checks and writes dist/
+npm run e2e     # browser tests; needs Playwright browsers (npx playwright install chromium webkit)
+```
+
+`web/dist/` is what GitHub Pages serves.

@@ -28,3 +28,6 @@ Signatures are drawn today. Signing with a digital certificate would let others 
 
 ## Publish on F-Droid
 Listing Paperleaf on F-Droid would make it easy to install and update from a trusted open-source store.
+
+## Paperleaf Web
+Bring the remaining Android features to the iPhone web app (filters, import, image export, watermark, auto capture, ID cards, saved scans, signatures, password PDFs, text recognition, Word).
