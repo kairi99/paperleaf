@@ -137,6 +137,14 @@ PDF export:
   Tests only: desktop Apache PDFBox 2.0.27 (org.apache.pdfbox:pdfbox, Apache License 2.0) reads the PDFs back on the PC.
   It is not in any APK.
 
+pdf-lib 1.17.1 (the Paperleaf web app, web/; bundled into the page by Vite)
+
+  Source:    https://github.com/Hopding/pdf-lib (npm package pdf-lib 1.17.1)
+  Copyright: 2019 Andrew Dillon
+  Licence:   MIT, which is compatible with GPL-3.0-or-later.
+  It writes the PDF in the browser; nothing is uploaded. The SHA-256 of the
+  npm tarball pdf-lib-1.17.1.tgz is pinned in web/vendor.sha256.
+
 Font bundled in the app:
 
   Inter 4.1 (variable font, InterVariable.ttf), Copyright (c) 2016 The Inter Project Authors
@@ -145,6 +153,9 @@ Font bundled in the app:
   Licence: SIL Open Font License 1.1. The licence text is packed in the app (res/raw/inter_ofl.txt)
   and kept in this repository at app/src/main/res/raw/inter_ofl.txt. The font file is unmodified;
   its SHA-256 is pinned in tools/models.sha256.
+
+  The web app (web/) bundles a subset of the same font as web/src/ui/inter-var.woff2 (Latin glyphs only,
+  made with fonttools from that unmodified file; the OFL licence text is app/src/main/res/raw/inter_ofl.txt).
 
 =====================================================================
 Licence review (complete notices)

@@ -1,4 +1,3 @@
-import { loadLiteRt, loadAndCompile, Tensor, setWebGpuDevice } from '@litertjs/core'
 
 const base = import.meta.env.BASE_URL
 const WARM = 3
@@ -47,13 +46,6 @@ const stats = (ms: number[]) => {
   return `median ${s[Math.floor(s.length / 2)].toFixed(1)} ms, p95 ${s[Math.floor(s.length * 0.95)].toFixed(1)} ms`
 }
 
-class Unavailable extends Error {}
-async function gpuDevice() {
-  const adapter = await (navigator as any).gpu?.requestAdapter()
-  if (!adapter) throw new Unavailable('WebGPU not available')
-  return adapter.requestDevice()
-}
-
 async function time(name: string, setup: () => Promise<() => Promise<void>>) {
   try {
     await step(`${name}: loading model…`)
@@ -65,42 +57,16 @@ async function time(name: string, setup: () => Promise<() => Promise<void>>) {
       const t = performance.now(); await run(); ms.push(performance.now() - t)
     }
     log(`${name}: ${stats(ms)}`)
-  } catch (e) { log(`${name}: ${e instanceof Unavailable ? msg(e) : 'FAILED ' + msg(e)}`) }
+  } catch (e) { log(`${name}: FAILED ${msg(e)}`) }
 }
 
-// Loaded lazily and once; a failed load (even an Emscripten abort) stays inside this promise so other candidates still run.
-let liteRt: Promise<void> | undefined
-const loadRuntime = () => liteRt ??= (async () => {
-  if (!simd) throw new Unavailable('not supported on this browser (needs SIMD)')
-  await loadLiteRt(`${base}vendor/litert/litert_wasm_compat_internal.js`)
-})()
-
-async function litert(x: Float32Array, accelerator: 'wasm' | 'webgpu') {
-  await time(`LiteRT ${accelerator}`, async () => {
-    await loadRuntime()
-    if (accelerator === 'webgpu') {
-      setWebGpuDevice(await gpuDevice())
-    }
-    const model = await loadAndCompile(`${base}models/fairscan-segmentation-model.tflite`, { accelerator })
-    return async () => {
-      let t = new Tensor(x, [1, 256, 256, 3])
-      if (accelerator === 'webgpu') t = await t.moveTo('webgpu')
-      const res = await model.run(t)
-      const o = await res[0].moveTo('wasm'); o.toTypedArray()
-      for (const r of res as any) r.delete?.()
-      o.delete(); t.delete?.()
-    }
-  })
-}
-
-async function onnx(x: Float32Array, ep: 'wasm' | 'webgpu') {
-  await time(`ONNX Runtime Web ${ep}`, async () => {
-    if (ep === 'webgpu') await gpuDevice()
-    // wasm entry ships the plain build, webgpu entry the asyncify build; both load from wasmPaths. No threads: GitHub Pages cannot send COOP/COEP.
-    const ort = ep === 'wasm' ? await import('onnxruntime-web/wasm') : await import('onnxruntime-web/webgpu')
+async function onnx(x: Float32Array) {
+  await time('ONNX Runtime Web wasm', async () => {
+    // Single-thread SIMD build loaded from wasmPaths. No threads: GitHub Pages cannot send COOP/COEP.
+    const ort = await import('onnxruntime-web/wasm')
     ort.env.wasm.numThreads = 1
     ort.env.wasm.wasmPaths = `${location.origin}${base}vendor/ort/`
-    const s = await ort.InferenceSession.create(`${base}models/fairscan-segmentation-model.onnx`, { executionProviders: [ep] })
+    const s = await ort.InferenceSession.create(`${base}models/fairscan-segmentation-model.onnx`, { executionProviders: ['wasm'] })
     const name = s.inputNames[0]
     return async () => { const r = await s.run({ [name]: new ort.Tensor('float32', x, [1, 256, 256, 3]) }); await r[s.outputNames[0]].getData() }
   })
@@ -113,10 +79,7 @@ runBtn.addEventListener('click', async () => {
   try {
     await step('Running…')
     const x = await input()
-    await litert(x, 'wasm')
-    await litert(x, 'webgpu')
-    await onnx(x, 'wasm')
-    await onnx(x, 'webgpu')
+    await onnx(x)
     log('done')
   } catch (e) { showErr(e) }
   status.textContent = `Finished in ${((performance.now() - t0) / 1000).toFixed(0)} s`

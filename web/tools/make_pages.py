@@ -34,9 +34,9 @@ def page(seed):
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).polygon(dst, fill=255)
     img.paste(warped, (0, 0), mask)
-    return img.filter(ImageFilter.GaussianBlur(0.6))
+    return img.filter(ImageFilter.GaussianBlur(0.6)), dst  # dst: the sheet's 4 corners in pixels (TL, TR, BR, BL)
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
     for i in range(int(sys.argv[2]) if len(sys.argv) > 2 else 20):
-        page(i).save(out / f"page_{i:02d}.jpg", quality=92)
+        page(i)[0].save(out / f"page_{i:02d}.jpg", quality=92)
