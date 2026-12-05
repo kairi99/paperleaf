@@ -42,7 +42,7 @@ export function showCamera(root: HTMLElement, opts: Opts): () => void {
   const ov = el('canvas', 'ov'); ov.setAttribute('aria-hidden', 'true')
   const thumb = el('img'); thumb.alt = t('lastPage')
   const badge = el('em'), cth = el('div', 'cth'); cth.append(thumb, badge)
-  const shut = el('button', 'shut', '<i></i>'); shut.setAttribute('aria-label', t('takePhoto'))
+  const shut = el('button', 'shut'); shut.setAttribute('aria-label', t('takePhoto'))
   const done = el('button', 'done'); done.textContent = t('done')
   const closeB = el('button', 'x', icon('close')); closeB.setAttribute('aria-label', t('close')); closeB.onclick = () => opts.close()
   const imp = el('button', 'imp'); imp.textContent = t('importShort'); imp.setAttribute('aria-label', t('importPhotos'))

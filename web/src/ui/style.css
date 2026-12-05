@@ -28,9 +28,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cam .cth{position:relative;justify-self:start;width:48px;height:48px;min-width:44px;min-height:44px}
 .cam .cth img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:1px solid #222;background:#fff;display:block}
 .cam .cth em{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;padding:0 6px;display:grid;place-items:center;font:700 .75rem/1 Inter,system-ui,sans-serif;font-style:normal;background:var(--ac);color:var(--onac);border:2px solid #222}
-.cam .shut{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;border:4px solid #fff}
-.cam .shut i{width:54px;height:54px;border-radius:50%;background:#fff}
-.cam .shut:active i{transform:scale(.92)}
+.cam .shut{position:relative;width:72px;height:72px;border-radius:50%;--r:27px;--rc:#fff;background:radial-gradient(circle closest-side at center,#fff calc(var(--r) - .5px),transparent calc(var(--r) + .5px),transparent 31.5px,var(--rc) 32.5px,var(--rc) 35.5px,transparent 36px)}
+/* ring and disc are one background on one box, so they stay concentric even at a half-pixel position */
+.cam .shut:active{--r:25px}
 .cam .done{min-width:72px;min-height:44px;color:#fff;background:var(--ac);border-radius:28px;font-weight:600;padding:0 1.25rem}
 .cam .done[disabled]{opacity:.4}
 .cam .lft{justify-self:start;display:flex;align-items:center;gap:.5rem}
@@ -126,8 +126,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cam .kind{top:calc(7.25rem + env(safe-area-inset-top))}
 .cam .mode button,.cam .kind button{min-height:44px;min-width:44px;padding:0 1rem;white-space:nowrap;border-radius:20px;color:#fff;font-weight:600;font-size:.875rem}
 .cam .mode button[aria-pressed=true],.cam .kind button[aria-pressed=true]{background:rgba(255,255,255,.28)}
-.cam .shut::after{content:'';position:absolute;inset:-4px;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,var(--ac) calc(var(--p,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
-.cam .shut.steady{border-color:rgba(255,255,255,.3)}
+.cam .shut::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;background:conic-gradient(from 0deg,var(--ac) calc(var(--p,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.cam .shut.steady{--rc:rgba(255,255,255,.3)}
 .cam .shut.steady::after{opacity:1}
 .cam .hint{position:absolute;left:50%;bottom:calc(10.25rem + env(safe-area-inset-bottom));transform:translateX(-50%);padding:.375rem .875rem;border-radius:20px;background:rgba(0,0,0,.55);font-weight:600;font-size:.875rem}
 .cam .guide{position:absolute;left:50%;top:50%;width:84%;max-width:480px;aspect-ratio:85.6/54;transform:translate(-50%,-50%);border:2px dashed #fff;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);pointer-events:none}

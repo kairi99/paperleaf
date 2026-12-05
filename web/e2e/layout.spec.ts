@@ -26,3 +26,56 @@ for (const [w, h] of [[393, 852], [430, 932], [393, 660]]) {
     }
   })
 }
+
+test.describe('shutter', () => {
+  test.use({ deviceScaleFactor: 3 })
+  test('disc is centred in its ring: normal, pressed, steadying', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 })
+    await page.goto('/paperleaf/')
+    const shutter = page.getByRole('button', { name: 'Take photo' })
+    await expect(shutter).toBeVisible()
+    // Pixels, not boxes: the disc is the button's background. Centre of the white disc vs centre of the ring, in a 3x screenshot.
+    const off = async () => {
+      const b = (await shutter.boundingBox())!, b64 = (await page.screenshot()).toString('base64')
+      return page.evaluate(async ([src, bx, by, bw, bh]) => {
+        const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + src)).blob())
+        const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d')!
+        g.drawImage(bmp, 0, 0)
+        const d = g.getImageData(0, 0, bmp.width, bmp.height).data, mx = (bx + bw / 2) * 3, my = (by + bh / 2) * 3
+        const centre = (r0: number, r1: number, min: number) => {
+          let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1
+          for (let y = 0; y < bmp.height; y++) for (let x = 0; x < bmp.width; x++) {
+            const r = Math.hypot(x + .5 - mx, y + .5 - my) / 3
+            if (r < r0 || r > r1) continue
+            const i = (y * bmp.width + x) * 4
+            if (d[i] > min && d[i + 1] > min && d[i + 2] > min) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1) }
+          }
+          return [(x0 + x1) / 2, (y0 + y1) / 2, x1 - x0]
+        }
+        // outermost bright pixels of the ring (>90) and of the disc (>200) along the centre row and column
+        const ext = (horiz: boolean, r0: number, r1: number, min: number) => {
+          let lo = 1e9, hi = -1
+          for (let k = -r1 * 3; k <= r1 * 3; k++) {
+            if (Math.abs(k) < r0 * 3) continue
+            const x = Math.round(horiz ? mx + k : mx), y = Math.round(horiz ? my : my + k), i = (y * bmp.width + x) * 4
+            if (d[i] > min && d[i + 1] > min && d[i + 2] > min) { lo = Math.min(lo, k); hi = Math.max(hi, k + 1) }
+          }
+          return [(lo + hi) / 2, hi - lo]
+        }
+        const dx = ext(true, 0, 29, 200), dy = ext(false, 0, 29, 200), rx = ext(true, 31, 37, 90), ry = ext(false, 31, 37, 90)
+        return { w: dx[1], rw: rx[1], cx: (dx[0] - rx[0]) / 3, cy: (dy[0] - ry[0]) / 3 }
+      }, [b64, b.x, b.y, b.width, b.height] as [string, number, number, number, number])
+    }
+    const ok = async (label: string) => { const o = await off(); expect(o.w, label).toBeGreaterThan(100); expect(o.rw, label).toBeGreaterThan(100); expect(Math.abs(o.cx), label).toBeLessThanOrEqual(0.5); expect(Math.abs(o.cy), label).toBeLessThanOrEqual(0.5) }
+    await ok('normal')
+    await page.evaluate(() => { const s = document.querySelector('.cam .shut') as HTMLElement; s.classList.add('steady'); s.style.setProperty('--p', '0') })
+    await ok('steadying')
+    await page.evaluate(() => document.querySelector('.cam .shut')!.classList.remove('steady'))
+    const b = (await shutter.boundingBox())!
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    expect(await page.evaluate(() => document.querySelector('.cam .shut')!.matches(':active'))).toBe(true)
+    await ok('pressed')
+    await page.mouse.move(5, 5); await page.mouse.up()
+  })
+})
