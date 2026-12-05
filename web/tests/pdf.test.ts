@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib'
 import { expect, test } from 'vitest'
 import { buildPdf, layout, paperForRegion, regionOf } from '../src/pdf/build'
 import { safeFileName } from '../src/pdf/fileName'
-import { downloadPdf, sharePdf } from '../src/screens/makePdf'
+import { downloadFile as downloadPdf, shareFiles } from '../src/export/run'
 import { FULL_FRAME } from '../src/camera/capture'
 import { filterRgb } from '../src/image/filters'
 import { rgb } from '../src/image/raster'
@@ -42,15 +42,15 @@ const nav = (share: () => Promise<void>) => ({ canShare: () => true, share })
 
 test('shareCancelKeepsPages', async () => {
   session.pages = [{ original: jpg, quad: FULL_FRAME, rotation: 0, filter: 'enhance' } as Page]
-  expect(await sharePdf(jpg, 'a.pdf', nav(() => Promise.reject(err('AbortError'))))).toBe('cancelled')
-  expect(await sharePdf(jpg, 'a.pdf', nav(() => Promise.reject(err('NotAllowedError'))))).toBe('failed')
-  expect(await sharePdf(jpg, 'a.pdf', nav(() => Promise.resolve()))).toBe('shared')
+  expect(await shareFiles([new File([jpg], 'a.pdf')], nav(() => Promise.reject(err('AbortError'))))).toBe('cancelled')
+  expect(await shareFiles([new File([jpg], 'a.pdf')], nav(() => Promise.reject(err('NotAllowedError'))))).toBe('failed')
+  expect(await shareFiles([new File([jpg], 'a.pdf')], nav(() => Promise.resolve()))).toBe('shared')
   expect(session.pages).toHaveLength(1)
 })
 
 test('downloadFallbackWhenNoShare', async () => {
-  expect(await sharePdf(jpg, 'a.pdf', {})).toBe('unsupported')
-  expect(await sharePdf(jpg, 'a.pdf', { share: async () => {}, canShare: () => false })).toBe('unsupported')
+  expect(await shareFiles([new File([jpg], 'a.pdf')], {})).toBe('unsupported')
+  expect(await shareFiles([new File([jpg], 'a.pdf')], { share: async () => {}, canShare: () => false })).toBe('unsupported')
   const made: string[] = [], clicked: Array<{ href: string; download: string }> = []
   const a = { click() { clicked.push({ href: this.href, download: this.download }) }, remove() {}, href: '', download: '' }
   Object.assign(globalThis, { document: { createElement: () => a, body: { append() {} } } })

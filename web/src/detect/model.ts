@@ -31,7 +31,7 @@ export interface Detector {
   /** True while a detection runs. detect() then returns that run's promise instead of starting another, so skip frames while busy. */
   readonly busy: boolean
   /** The page's corners relative to the frame (TL, TR, BR, BL, each 0-1), or null when there is none. */
-  detect(frame: ImageData | HTMLVideoElement, mode?: Mode): Promise<Quad | null>
+  detect(frame: ImageData | HTMLVideoElement | ImageBitmap, mode?: Mode): Promise<Quad | null>
 }
 
 /** Plain bilinear resize (pixel centres aligned, no antialiasing) to the model's input, normalised to [-1, 1]. */
@@ -58,7 +58,7 @@ export function toMask(probabilities: ArrayLike<number>): Gray {
   return { w: SIZE, h: SIZE, d }
 }
 
-function frameToImageData(frame: ImageData | HTMLVideoElement): { data: ArrayLike<number>; w: number; h: number } {
+function frameToImageData(frame: ImageData | HTMLVideoElement | ImageBitmap): { data: ArrayLike<number>; w: number; h: number } {
   if ('data' in frame) return { data: frame.data, w: frame.width, h: frame.height }
   const c = new OffscreenCanvas(SIZE, SIZE) // the browser scales the video once, so we never copy a full-size frame
   const g = c.getContext('2d', { willReadFrequently: true })!
@@ -76,7 +76,7 @@ export async function loadDetector(options: DetectorOptions = {}): Promise<Detec
   const inputName = session.inputNames[0], outputName = session.outputNames[0]
   let running: Promise<Quad | null> | null = null
 
-  async function run(frame: ImageData | HTMLVideoElement, mode: Mode): Promise<Quad | null> {
+  async function run(frame: ImageData | HTMLVideoElement | ImageBitmap, mode: Mode): Promise<Quad | null> {
     const { data, w, h } = frameToImageData(frame)
     const src = 'videoWidth' in frame ? { w: frame.videoWidth, h: frame.videoHeight } : { w: frame.width, h: frame.height }
     const input = new ort.Tensor('float32', toModelInput(data, w, h), [1, SIZE, SIZE, 3])

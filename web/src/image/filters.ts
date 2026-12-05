@@ -14,18 +14,32 @@
  */
 // Ported to TypeScript for Paperleaf Web in 2026.
 // From FairScan's PostProcessing.kt (enhanceColorImage, flattenedGrayscale, binarizeDocument), WhiteBalance.kt and
-// ColorDetection.kt, as Paperleaf's Enhance (PageFilter.ENHANCE) and B&W (PageFilter.BW) call them.
+// ColorDetection.kt, as Paperleaf's Enhance (PageFilter.ENHANCE), B&W (PageFilter.BW) and Greyscale (PageFilter.GREYSCALE)
+// call them. Lighten and Eco are Paperleaf's own (imaging/.../filters/Filters.kt, same licence).
 import { type Codec, defaultCodec } from './codec'
 import {
   type Rgb, bilateral, boxFilter, clone, components, dilateRect, grayOf, labToRgb, localDeviation, maxFilter, percentileF,
-  percentileU8, resizeArea, resizeAreaRgb, resizeCubic, resizeForMaxPixels, resizeNearest, rgb, rgbToLab, round8,
+  percentileU8, refl101, resizeArea, resizeAreaRgb, resizeCubic, resizeForMaxPixels, resizeNearest, rgb, rgbToLab, round8,
 } from './raster'
 
-export type FilterName = 'enhance' | 'bw' | 'original'
+export type FilterName = 'original' | 'enhance' | 'lighten' | 'eco' | 'bw' | 'greyscale'
 
 /** Applies the filter to a straightened page. Returns a NEW image; the input is never changed. */
 export function filterRgb(src: Rgb, f: FilterName): Rgb {
-  return f === 'enhance' ? enhanceColor(src) : f === 'bw' ? blackAndWhite(src) : clone(src)
+  switch (f) {
+    case 'enhance': return enhanceColor(src)
+    case 'lighten': return lighten(src)
+    case 'eco': return eco(src)
+    case 'bw': return blackAndWhite(src)
+    case 'greyscale': return greyRgb(flattenedGrayscale(src), src.w, src.h)
+    default: return clone(src)
+  }
+}
+
+function greyRgb(g: Uint8Array, w: number, h: number): Rgb {
+  const o = rgb(w, h)
+  for (let i = 0; i < g.length; i++) o.d[i * 3] = o.d[i * 3 + 1] = o.d[i * 3 + 2] = g[i]
+  return o
 }
 
 // ---- white balance (WhiteBalance.kt, no document mask: the page is already straight) ----
@@ -129,8 +143,8 @@ function percentiles(v: Float32Array, w: number, h: number, low: number, high: n
 
 function flattenedGrayscale(src: Rgb): Uint8Array {
   const { w, h } = src, n = w * h, gray = grayOf(src), maxDim = Math.max(w, h)
-  const imgF = new Float32Array(n), logImg = new Float32Array(n)
-  for (let i = 0; i < n; i++) { imgF[i] = gray[i] + 1; logImg[i] = Math.log(imgF[i]) }
+  const imgF = new Float32Array(n), logImg = new Float32Array(n), logTab = Float32Array.from({ length: 256 }, (_, i) => Math.log(i + 1))
+  for (let i = 0; i < n; i++) { imgF[i] = gray[i] + 1; logImg[i] = logTab[gray[i]] }
   const retinex = new Float32Array(n)
   for (const ks of [maxDim / 6, maxDim / 50]) {
     const blur = boxFilter(imgF, w, h, Math.trunc(ks))
@@ -155,6 +169,130 @@ function flattenedGrayscale(src: Rgb): Uint8Array {
     for (let i = 0; i < n; i++) stretched[i] = round8(Math.min(255, r8[i] * (255 / modeVal)))
   }
   return bilateral(stretched, w, h, 20, 10)
+}
+
+// ---- Eco (Filters.kt eco) ----
+
+function eco(src: Rgb): Rgb {
+  const { w, h } = src, n = w * h, grey = flattenedGrayscale(src)
+  const g = new Float32Array(n), room = new Float32Array(n), out = new Float32Array(n)
+  for (let i = 0; i < n; i++) g[i] = grey[i] * ((255 - 90) / 255) + 90
+  const local = boxFilter(g, w, h, (Math.max(w, h) / 25 | 0) | 1)
+  for (let i = 0; i < n; i++) {
+    const weight = Math.min(1, Math.max(0, local[i] * (-1 / 60) + 190 / 60)) // 0 when the local mean is light, 1 when dark
+    out[i] = g[i] + (255 - g[i]) * weight * 0.6
+  }
+  for (let i = 0; i < n; i++) { // near-white paper becomes pure white, with a 15-level ramp
+    const t = Math.min(1, Math.max(0, out[i] / 15 - 210 / 15))
+    room[i] = out[i] + (255 - out[i]) * t
+  }
+  const o8 = new Uint8Array(n)
+  for (let i = 0; i < n; i++) o8[i] = round8(room[i])
+  return greyRgb(o8, w, h)
+}
+
+// ---- Lighten (Filters.kt lighten) ----
+
+// Elliptical structuring element as OpenCV builds it for an odd k: half width of each row.
+function ellipseHalfWidths(k: number): number[] {
+  const r = k >> 1
+  return Array.from({ length: 2 * r + 1 }, (_, i) => Math.round(Math.sqrt(r * r - (i - r) * (i - r))))
+}
+
+// Grayscale dilate (max) or erode (min) with that ellipse; outside the image is ignored, like OpenCV's default border.
+// The ellipse is a stack of horizontal runs: one sliding extreme per distinct run width, combined row by row.
+function morphEllipse(src: Float32Array, w: number, h: number, k: number, max: boolean): Float32Array {
+  const hw = ellipseHalfWidths(k), r = k >> 1, out = new Float32Array(w * h).fill(max ? -Infinity : Infinity)
+  const better = max ? (a: number, b: number) => a > b : (a: number, b: number) => a < b
+  const dq = new Int32Array(w), plane = new Float32Array(w * h)
+  for (const half of new Set(hw)) {
+    for (let y = 0; y < h; y++) {
+      const row = y * w
+      let head = 0, tail = 0, next = 0
+      for (let x = 0; x < w; x++) {
+        const hi = Math.min(w - 1, x + half)
+        while (next <= hi) { const v = src[row + next]; while (tail > head && !better(src[row + dq[tail - 1]], v)) tail--; dq[tail++] = next++ }
+        while (dq[head] < x - half) head++
+        plane[row + x] = src[row + dq[head]]
+      }
+    }
+    for (let dy = -r; dy <= r; dy++) {
+      if (hw[dy + r] !== half) continue
+      for (let y = Math.max(0, -dy); y < Math.min(h, h - dy); y++) {
+        const o = y * w, q = (y + dy) * w
+        for (let x = 0; x < w; x++) if (better(plane[q + x], out[o + x])) out[o + x] = plane[q + x]
+      }
+    }
+  }
+  return out
+}
+
+// GaussianBlur with ksize k and sigma, BORDER_REFLECT_101.
+function gaussian(src: Float32Array, w: number, h: number, k: number, sigma: number): Float32Array {
+  const c = k >> 1, ker = new Float32Array(k)
+  let sum = 0
+  for (let i = 0; i < k; i++) { ker[i] = Math.exp(-((i - c) ** 2) / (2 * sigma * sigma)); sum += ker[i] }
+  for (let i = 0; i < k; i++) ker[i] /= sum
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0
+    for (let i = 0; i < k; i++) s += src[y * w + refl101(x + i - c, w)] * ker[i]
+    tmp[y * w + x] = s
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0
+    for (let i = 0; i < k; i++) s += tmp[refl101(y + i - c, h) * w + x] * ker[i]
+    out[y * w + x] = s
+  }
+  return out
+}
+
+// INTER_LINEAR on one float plane (half-pixel centres, replicate border).
+function resizeLinear(src: Float32Array, sw: number, sh: number, dw: number, dh: number): Float32Array {
+  const out = new Float32Array(dw * dh), kx = sw / dw, ky = sh / dh
+  for (let y = 0; y < dh; y++) {
+    const fy = (y + 0.5) * ky - 0.5, y0 = Math.floor(fy), ty = fy - y0
+    const ya = Math.min(sh - 1, Math.max(0, y0)), yb = Math.min(sh - 1, Math.max(0, y0 + 1))
+    for (let x = 0; x < dw; x++) {
+      const fx = (x + 0.5) * kx - 0.5, x0 = Math.floor(fx), tx = fx - x0
+      const xa = Math.min(sw - 1, Math.max(0, x0)), xb = Math.min(sw - 1, Math.max(0, x0 + 1))
+      out[y * dw + x] = (src[ya * sw + xa] * (1 - tx) + src[ya * sw + xb] * tx) * (1 - ty) + (src[yb * sw + xa] * (1 - tx) + src[yb * sw + xb] * tx) * ty
+    }
+  }
+  return out
+}
+
+const LIGHTEN_CURVE = Float32Array.from({ length: 256 }, (_, i) => {
+  const t = Math.min(1, Math.max(0, (i - 90) / (200 - 90)))
+  return Math.round(255 * t * t * (3 - 2 * t))
+})
+
+function lighten(src: Rgb): Rgb {
+  const { w, h } = src, n = w * h, lab = rgbToLab(src)
+  // The lighting is smooth: estimate it on a copy with a long side of 256 px (close + blur), then scale the gain back up.
+  const scale = Math.min(1, 256 / Math.max(w, h))
+  let sw = w, sh = h, small: Float32Array = Float32Array.from(lab.L)
+  if (scale < 1) {
+    sw = Math.max(1, Math.round(w * scale)); sh = Math.max(1, Math.round(h * scale))
+    small = resizeArea(lab.L, w, h, 1, sw, sh)
+    for (let i = 0; i < small.length; i++) small[i] = round8(small[i]) // the 8-bit L stays 8-bit
+  }
+  const k = (Math.max(sw, sh) >> 2) | 1
+  small = gaussian(morphEllipse(morphEllipse(small, sw, sh, k, true), sw, sh, k, false), sw, sh, k, k / 4)
+  for (let i = 0; i < small.length; i++) small[i] = Math.min(4, Math.max(1, 255 / 0.85 / Math.max(small[i], 1)))
+  const gain = scale < 1 ? resizeLinear(small, sw, sh, w, h) : small
+
+  const L = new Uint8Array(n), A = new Uint8Array(n), B = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    const lf = Math.min(255, lab.L[i] * gain[i])
+    const af = lab.a[i] - 128, bf = lab.b[i] - 128
+    const keep = Math.min(1, Math.max(0, (Math.hypot(af, bf) - 6) / 8)) // 0 for grey, 1 for colour
+    const curve = LIGHTEN_CURVE[round8(lf)]
+    L[i] = round8((lf - curve) * keep + curve)
+    A[i] = round8(af * keep * 1.15 + 128)
+    B[i] = round8(bf * keep * 1.15 + 128)
+  }
+  return labToRgb({ L, a: A, b: B }, w, h)
 }
 
 // ---- colour detection (ColorDetection.kt) on the whole page ----

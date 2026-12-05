@@ -19,7 +19,7 @@ import java.util.Random
 
 /**
  * Writes the filter goldens for Paperleaf Web (web/tests/goldens/filters/): 10 generated photos of a page, the quad
- * (relative, TL TR BR BL), and the Kotlin warp, Enhance and B&W results as PNG. Enhance and B&W are applied to the warp.
+ * (relative, TL TR BR BL), and the Kotlin warp and the Enhance, B&W, Lighten, Eco and Greyscale results as PNG. The filters are applied to the warp.
  * Skipped unless WEB_GOLDENS_OUT (env or system property) is set; the files go to a `filters` folder next to it.
  */
 class WebFilterGoldensTest {
@@ -105,6 +105,9 @@ class WebFilterGoldensTest {
             val warp = extractDocument(img, q, 0, Long.MAX_VALUE, { it }, null)
             val enh = applyFilter(warp, PageFilter.ENHANCE)
             val bw = applyFilter(warp, PageFilter.BW)
+            val others = mapOf("lighten" to PageFilter.LIGHTEN, "eco" to PageFilter.ECO, "greyscale" to PageFilter.GREYSCALE)
+                .mapValues { applyFilter(warp, it.value) }
+            others.forEach { (name, m) -> png(File(dir, "$name$i.png"), m) }
             png(File(dir, "in$i.png"), img); png(File(dir, "warp$i.png"), warp)
             png(File(dir, "enhance$i.png"), enh); png(File(dir, "bw$i.png"), bw)
             val c = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).joinToString(",") { p -> "${p.x / w},${p.y / h}" }

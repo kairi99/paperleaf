@@ -2,9 +2,9 @@
 // Builds the PDF one page at a time: render, embed, drop. Paper sizes and region rule follow the Android app
 // (imaging/render/CardLayout.kt, export/PdfWriter.kt); the metadata carries no author and no dates.
 import { PDFDocument } from 'pdf-lib'
+import { PAPER_MM } from '../image/card'
 
 export type Paper = 'a4' | 'letter'
-const MM: Record<Paper, [number, number]> = { a4: [210, 297], letter: [215.9, 279.4] }
 const PT_PER_MM = 72 / 25.4
 export const PDF_DPI = 200
 
@@ -18,7 +18,7 @@ export function regionOf(tag: string): string {
 
 /** Page size in points, turned to landscape for a wide image, and the image's box on it: fit inside, centred. */
 export function layout(wPx: number, hPx: number, paper: Paper) {
-  let [pw, ph] = MM[paper].map((m) => m * PT_PER_MM)
+  let [pw, ph] = PAPER_MM[paper].map((m) => m * PT_PER_MM)
   if (wPx > hPx) [pw, ph] = [ph, pw]
   const s = Math.min(pw / wPx, ph / hPx)
   const w = wPx * s, h = hPx * s

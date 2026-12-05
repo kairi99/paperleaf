@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Promise wrapper around worker.ts: same three calls as crop / applyFilter / rotate90, run in a Web Worker.
 import type { Quad } from '../detect/quad'
+import type { Paper } from '../pdf/build'
 import type { FilterName } from './filters'
 import type { Job, Reply } from './worker'
 
@@ -24,3 +25,4 @@ function run(job: Job): Promise<Blob> {
 export const cropInWorker = (src: Blob | ImageBitmap, quad: Quad, maxLongSide = 3000) => run({ op: 'crop', src, quad, maxLongSide })
 export const filterInWorker = (page: Blob, filter: FilterName, maxLongSide = 3000, quality?: number) => run({ op: 'filter', page, filter, maxLongSide, quality })
 export const rotateInWorker = (page: Blob, turns: 1 | 2 | 3) => run({ op: 'rotate', page, turns })
+export const cardInWorker = (front: Blob, back: Blob | undefined, paper: Paper, maxLongSide: number) => run({ op: 'card', front, back, paper, maxLongSide })

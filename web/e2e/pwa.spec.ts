@@ -21,7 +21,7 @@ test('offlineReloadWorks', async ({ page, context }) => {
   await page.waitForFunction(() => ((window as { __detections?: number }).__detections ?? 0) > 0, null, { timeout: 15000 })
 })
 
-/** Capture 2 pages, then walk pages, edit, corners and the Make PDF sheet, calling `at` on each screen. */
+/** Capture 2 pages, then walk pages, edit, corners and the Export sheet, calling `at` on each screen. */
 async function flow(page: Page, at: (screen: string) => Promise<void>) {
   await page.goto('/paperleaf/')
   const shutter = page.getByRole('button', { name: 'Take photo' })
@@ -42,7 +42,7 @@ async function flow(page: Page, at: (screen: string) => Promise<void>) {
   await page.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.tile[data-i] .pg img[src]')).toHaveCount(2, { timeout: 15000 })
-  await page.getByRole('button', { name: 'Make PDF' }).click()
+  await page.getByRole('button', { name: 'Export' }).click()
   const dl = page.getByRole('button', { name: 'Download' })
   await expect(dl).toBeVisible({ timeout: 30000 })
   await at('make-pdf')

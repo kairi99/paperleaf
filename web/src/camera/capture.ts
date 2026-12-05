@@ -30,7 +30,8 @@ export async function capturePage(grab: () => Promise<Source>, steady: Quad | nu
 export const canvasSurface: MakeSurface = (w, h) => {
   const c = new OffscreenCanvas(w, h), g = c.getContext('2d')!
   return {
-    draw: (img) => g.drawImage(img as CanvasImageSource, 0, 0, w, h),
+    // white first, so a transparent PNG saves as white (like Android's import)
+    draw: (img) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img as CanvasImageSource, 0, 0, w, h) },
     jpeg: () => c.convertToBlob({ type: 'image/jpeg', quality: 0.9 }),
   }
 }

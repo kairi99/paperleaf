@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import type { Detector } from '../detect/model'
+import { photoPicker } from '../import/picker'
 import { t } from '../i18n'
 import { renderPage } from '../image/render'
 import { deletePage, movePage, session } from '../state'
 import { btn, confirmDiscard, el, hideToast, toast } from '../ui/dom'
 import { icon } from '../ui/icons'
 
-type Opts = { add: () => void; edit: (i: number) => void; leave: () => void; makePdf: () => void }
+type Opts = { add: () => void; detector: () => Promise<Detector> | undefined; edit: (i: number) => void; leave: () => void; exportPages: () => void }
 
 export function showPages(root: HTMLElement, o: Opts): () => void {
-  let menu = -1, alive = true
+  let menu = -1, alive = true, addOpen = false
   const urls = new Map<Blob, string>()
   const url = (b: Blob) => { let u = urls.get(b); if (!u) urls.set(b, (u = URL.createObjectURL(b))); return u }
 
@@ -18,8 +20,9 @@ export function showPages(root: HTMLElement, o: Opts): () => void {
   const title = el('h1')
   const bar = el('header', 'bar2'); bar.append(close, title, el('span'))
   const grid = el('div', 'grid')
-  const make = btn('btn pri mk', t('makePdf'), '', () => o.makePdf())
+  const make = btn('btn pri mk', t('export'), '', () => o.exportPages())
   const screen = el('div', 'screen'); screen.append(bar, grid, make); root.replaceChildren(screen)
+  const picker = photoPicker(screen, o.detector, draw)
 
   function draw() {
     const n = session.pages.length
@@ -28,8 +31,17 @@ export function showPages(root: HTMLElement, o: Opts): () => void {
     grid.replaceChildren(...session.pages.map(tile), addTile())
   }
   function addTile() {
-    const a = btn('tile add', t('addPage'), `${icon('plus', 28)}<span>${t('addPage')}</span>`, o.add)
-    return a
+    const a = btn('tile add', t('addPage'), `${icon('plus', 28)}<span>${t('addPage')}</span>`, () => { addOpen = !addOpen; draw() })
+    a.setAttribute('aria-haspopup', 'menu'); a.setAttribute('aria-expanded', String(addOpen))
+    const w = el('div', 'addw'); w.append(a)
+    if (addOpen) {
+      const m = el('div', 'menu'); m.setAttribute('role', 'menu')
+      for (const [label, run] of [[t('takePhoto'), o.add], [t('importPhotos'), picker.open]] as const) {
+        const b = btn('', label, '', () => { addOpen = false; draw(); run() }); b.setAttribute('role', 'menuitem'); m.append(b)
+      }
+      w.append(m)
+    }
+    return w
   }
   function tile(p: (typeof session.pages)[number], i: number) {
     const w = el('div', 'tile'); w.dataset.i = String(i)

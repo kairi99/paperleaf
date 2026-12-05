@@ -1,3 +1,7 @@
+import { writeAuto } from '../src/camera/autoCapture'
+import { readFileSync } from 'node:fs'
+import { buildFiles } from '../src/export/run'
+import type { ExportFormat } from '../src/export/model'
 import { expect, test } from 'vitest'
 import { cornersArea, cornersValid, moveCorner, nudge, resetCorners, startCorners, WHOLE_PHOTO } from '../src/edit/cornerRules'
 import type { Quad } from '../src/detect/quad'
@@ -107,6 +111,11 @@ test('noStorageWrites', async () => {
   const saved = { localStorage: g.localStorage, sessionStorage: g.sessionStorage, indexedDB: g.indexedDB, caches: g.caches }
   const fake = { setItem: trap('setItem'), getItem: trap('getItem'), open: trap('open'), put: trap('put') }
   for (const k of Object.keys(saved)) Object.defineProperty(g, k, { value: fake, configurable: true, writable: true })
+  // the one allowed preference: key autoCapture, value only "true" or "false"
+  const prefs: Record<string, string> = {}
+  const local = { getItem: (k: string) => { if (k !== 'autoCapture') throw new Error('getItem ' + k); return prefs[k] ?? null },
+    setItem: (k: string, v: string) => { if (k !== 'autoCapture' || (v !== 'true' && v !== 'false')) { calls.push(`setItem ${k}=${v}`); throw new Error(k) } prefs[k] = v } }
+  Object.defineProperty(g, 'localStorage', { value: local, configurable: true, writable: true })
   try {
     const make = () => ({ draw: () => {}, jpeg: async () => new Blob(['x']) })
     const s: Session = { pages: [] }
@@ -114,6 +123,11 @@ test('noStorageWrites', async () => {
     setFilter(s.pages[0], 'bw'); rotatePage(s.pages[0]); setQuad(s.pages[0], band(0.5))
     const undo = deletePage(s, 1); undo(); movePage(s, 0, 1)
     expect(s.pages).toHaveLength(2)
+    writeAuto(true); writeAuto(false); expect(Object.keys(prefs)).toEqual(['autoCapture']); expect(prefs.autoCapture).toBe('false')
+    // an export with a watermark writes nothing either
+    const jpg = new Blob([readFileSync('test/page.jpg')], { type: 'image/jpeg' })
+    const built = await buildFiles(s.pages, new Set<ExportFormat>(['pdf', 'image']), { text: 'X', position: 'diagonal', strength: 'light' }, () => {}, new AbortController().signal, async () => jpg, async (b) => b)
+    expect(built).toHaveLength(3)
   } finally { for (const [k, v] of Object.entries(saved)) Object.defineProperty(g, k, { value: v, configurable: true, writable: true }) }
   expect(calls).toEqual([])
 })

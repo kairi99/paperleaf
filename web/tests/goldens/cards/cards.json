@@ -1,0 +1,5 @@
+[
+{"i":0,"paper":"a4","max":3000,"back":true,"w":1240,"h":1754},
+{"i":1,"paper":"letter","max":1600,"back":true,"w":1236,"h":1600},
+{"i":2,"paper":"a4","max":3000,"back":false,"w":1240,"h":1754}
+]

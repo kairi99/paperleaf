@@ -56,7 +56,7 @@ test('pages flow: capture 2, edit page 1 to B&W, delete page 2, undo', async ({ 
     }
     const prev = document.querySelector<HTMLImageElement>('.view img')!
     const th = [...document.querySelectorAll<HTMLImageElement>('.flt img')]
-    return ok(prev) && th.length === 3 && th.every((i) => ok(i) && nonBlank(i))
+    return ok(prev) && th.length === 6 && th.every((i) => ok(i) && nonBlank(i))
   }), { timeout: 15000 }).toBe(true)
   await page.getByRole('button', { name: 'B&W' }).click()
   await expect(page.getByRole('button', { name: 'B&W' })).toHaveAttribute('aria-pressed', 'true')

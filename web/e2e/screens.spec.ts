@@ -25,7 +25,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('.tile[data-i] .pg img[src]')).toHaveCount(3, { timeout: 15000 })
       await shot('20-pages')
       const t0 = Date.now()
-      await page.getByRole('button', { name: 'Make PDF' }).click()
+      await page.getByRole('button', { name: 'Export' }).click()
       await expect(page.getByRole('button', { name: 'Download' })).toBeVisible({ timeout: 30000 })
       console.log(`3-page PDF ready after ${Date.now() - t0} ms`)
       await shot('23-make-pdf')

@@ -35,8 +35,8 @@ export class CameraStream {
       if (gen !== this.gen) { s.getTracks().forEach((t) => t.stop()); return }
       this.stream = s
       this.video.srcObject = s
-      await this.video.play()
       this.onStream(s)
+      await this.video.play()
     } catch (e) {
       this.stop()
       this.onError(e)

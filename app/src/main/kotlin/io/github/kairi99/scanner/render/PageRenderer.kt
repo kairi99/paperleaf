@@ -16,9 +16,8 @@ import io.github.kairi99.scanner.export.drawWatermark
 import io.github.kairi99.scanner.export.pageSizeFor
 import io.github.kairi99.scanner.imaging.filters.PageFilter
 import io.github.kairi99.scanner.imaging.filters.applyFilter
-import io.github.kairi99.scanner.imaging.render.PxBox
 import io.github.kairi99.scanner.imaging.render.OCR_MAX_LONG_SIDE
-import io.github.kairi99.scanner.imaging.render.cardPageLayout
+import io.github.kairi99.scanner.imaging.render.composeCard
 import io.github.kairi99.scanner.imaging.render.renderOcrInput
 import io.github.kairi99.scanner.imaging.render.paperSizeForRegion
 import io.github.kairi99.scanner.imaging.render.renderSide
@@ -190,7 +189,7 @@ class PageRenderer(
             val front = page1
             val back2 = side2
             return withContext(Dispatchers.Default) {
-                val composed = if (page.idCard) composeCard(front, back2, maxLongSide) else front.clone()
+                val composed = if (page.idCard) composeCard(front, back2, maxLongSide, paperSizeForRegion(country())) else front.clone()
                 var filtered: Mat? = null
                 var scaled: Mat? = null
                 try {
@@ -249,38 +248,6 @@ class PageRenderer(
             if (upright !== decoded) upright?.recycle()
             decoded?.recycle()
             rgba?.release()
-        }
-    }
-
-    /** Both sides on a white paper page, scaled so the longest page side is at most [maxLongSide]. */
-    private fun composeCard(front: Mat, back: Mat?, maxLongSide: Int): Mat {
-        val layout = cardPageLayout(paperSizeForRegion(country()))
-        val f = min(1.0, maxLongSide.toDouble() / max(layout.pageWidth, layout.pageHeight))
-        val canvas = Mat(max(1, (layout.pageHeight * f).roundToInt()), max(1, (layout.pageWidth * f).roundToInt()), CvType.CV_8UC3, Scalar(255.0, 255.0, 255.0))
-        try {
-            place(canvas, front, layout.front, f)
-            if (back != null) place(canvas, back, layout.back, f)
-            return canvas
-        } catch (e: Throwable) {
-            canvas.release(); throw e
-        }
-    }
-
-    // Scaled to fit the box, keeping its proportions, and centred in it.
-    private fun place(canvas: Mat, side: Mat, box: PxBox, f: Double) {
-        val bw = box.width * f; val bh = box.height * f
-        val s = min(bw / side.cols(), bh / side.rows())
-        val w = min(canvas.cols(), max(1, (side.cols() * s).roundToInt()))
-        val h = min(canvas.rows(), max(1, (side.rows() * s).roundToInt()))
-        val x = ((box.x * f + (bw - w) / 2).roundToInt()).coerceIn(0, canvas.cols() - w)
-        val y = ((box.y * f + (bh - h) / 2).roundToInt()).coerceIn(0, canvas.rows() - h)
-        val resized = Mat()
-        val target = canvas.submat(Rect(x, y, w, h))
-        try {
-            Imgproc.resize(side, resized, Size(w.toDouble(), h.toDouble()), 0.0, 0.0, if (s < 1.0) Imgproc.INTER_AREA else Imgproc.INTER_LINEAR)
-            resized.copyTo(target)
-        } finally {
-            resized.release(); target.release()
         }
     }
 

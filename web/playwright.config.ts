@@ -9,6 +9,8 @@ if (!existsSync(y4m) || !existsSync(y4m.replace('.y4m', '.jpg'))) {
   execFileSync(existsSync('../.venv/bin/python') ? '../.venv/bin/python' : 'python3', ['tools/make_y4m.py', y4m], { cwd: process.cwd() })
 }
 
+execFileSync(existsSync('../.venv/bin/python') ? '../.venv/bin/python' : 'python3', ['tools/make_import_fixtures.py', 'test-results/import'], { cwd: process.cwd() })
+
 export default defineConfig({
   testDir: 'e2e',
   workers: 1, // the outline test has a 2 s budget; parallel runs starve it of CPU

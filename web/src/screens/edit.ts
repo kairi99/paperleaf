@@ -7,12 +7,15 @@ import { type Page, rotatePage, setFilter } from '../state'
 import { btn, el } from '../ui/dom'
 import { icon } from '../ui/icons'
 
-type Opts = { done: () => void; corners: () => void; index: number; count: number }
+type Opts = { done: () => void; corners: (side: 'front' | 'back') => void; index: number; count: number; side: 'front' | 'back' }
 const FILTERS: { f: FilterName; label: () => string }[] = [
-  { f: 'enhance', label: () => t('enhance') }, { f: 'bw', label: () => t('bw') }, { f: 'original', label: () => t('original') },
+  { f: 'original', label: () => t('original') }, { f: 'enhance', label: () => t('enhance') }, { f: 'lighten', label: () => t('lighten') },
+  { f: 'eco', label: () => t('eco') }, { f: 'bw', label: () => t('bw') }, { f: 'greyscale', label: () => t('greyscale') },
 ]
 
 export function showEdit(root: HTMLElement, page: Page, o: Opts): () => void {
+  let side = o.side === 'back' && page.back ? 'back' as const : 'front' as const
+  const sideOf = () => (side === 'back' && page.back ? page.back : page)
   let alive = true, base: Blob | undefined, token = 0
   const urls: string[] = []
   const url = (b: Blob) => { const u = URL.createObjectURL(b); urls.push(u); return u }
@@ -25,8 +28,8 @@ export function showEdit(root: HTMLElement, page: Page, o: Opts): () => void {
   const show = (b: Blob) => { img.src = url(b); img.hidden = false; err.hidden = true; view.classList.remove('ld') }
   const tools = el('div', 'tools')
   tools.append(
-    btn('act', t('corners'), `${icon('crop', 22)}<span>${t('corners')}</span>`, o.corners),
-    btn('act', t('rotate'), `${icon('rotate', 22)}<span>${t('rotate')}</span>`, () => { rotatePage(page); void refresh() }),
+    btn('act', t('corners'), `${icon('crop', 22)}<span>${t('corners')}</span>`, () => o.corners(side)),
+    btn('act', t('rotate'), `${icon('rotate', 22)}<span>${t('rotate')}</span>`, () => { rotatePage(page, sideOf()); void refresh() }),
   )
   const row = el('div', 'filters'); row.setAttribute('role', 'group')
   const thumbs = FILTERS.map(({ f, label }) => {
@@ -39,7 +42,15 @@ export function showEdit(root: HTMLElement, page: Page, o: Opts): () => void {
     row.append(b); return { f, b, i }
   })
   function mark() { thumbs.forEach(({ f, b }) => b.setAttribute('aria-pressed', String(f === page.filter))) }
-  const screen = el('div', 'screen'); screen.append(bar, view, tools, row); root.replaceChildren(screen)
+  const sides = el('div', 'side'); sides.setAttribute('role', 'group'); sides.setAttribute('aria-label', t('editSide')); sides.hidden = !page.back
+  const sideBtns = (['front', 'back'] as const).map((k) => {
+    const b = el('button'); b.textContent = t(k === 'front' ? 'sideFront' : 'sideBack')
+    b.onclick = () => { side = k; markSide() }
+    sides.append(b); return { k, b }
+  })
+  function markSide() { sideBtns.forEach(({ k, b }) => b.setAttribute('aria-pressed', String(k === side))) }
+  markSide()
+  const screen = el('div', 'screen'); screen.append(bar, ...(page.back ? [sides] : []), view, tools, row); root.replaceChildren(screen)
 
   async function refresh() {
     const my = ++token; mark(); view.classList.add('ld'); img.hidden = true; err.hidden = true

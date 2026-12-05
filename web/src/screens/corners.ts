@@ -9,11 +9,12 @@ import { icon } from '../ui/icons'
 const STEP = 0.01, ZOOM = 3, MAG = 110
 
 /** Corner handles in photo coordinates over the ORIGINAL photo, with a magnifier while dragging. */
-export function showCorners(root: HTMLElement, page: Page, done: () => void): () => void {
-  let q: Quad = startCorners(page.quad), sel = 0
-  const photo = URL.createObjectURL(page.original)
-  const reset = btn('txt', t('reset'), '', () => { q = resetCorners(page.detected, page.quad); draw() })
-  const ok = btn('txt', t('done'), '', () => { if (cornersValid(q)) setQuad(page, q); done() })
+export function showCorners(root: HTMLElement, page: Page, which: 'front' | 'back', done: () => void): () => void {
+  const side = which === 'back' && page.back ? page.back : page
+  let q: Quad = startCorners(side.quad), sel = 0
+  const photo = URL.createObjectURL(side.original)
+  const reset = btn('txt', t('reset'), '', () => { q = resetCorners(side.detected, side.quad); draw() })
+  const ok = btn('txt', t('done'), '', () => { if (cornersValid(q)) setQuad(page, q, side); done() })
   const bar = el('header', 'bar2'); const h = el('h1'); h.textContent = t('adjustCorners'); bar.append(reset, h, ok)
   const stage = el('div', 'stage'), img = el('img'); img.src = photo; img.alt = ''; img.draggable = false
   const box = el('div', 'cbox'); box.append(img)

@@ -23,3 +23,6 @@ function cleanName(name: string): string {
 export function safeFileName(name: string, ext: string, fallback: string): string {
   return `${cleanName(name) || cleanName(fallback) || 'Scan'}.${ext}`
 }
+
+/** The file name without its extension, as safeFileName makes it (Android baseName). */
+export const baseName = (name: string, fallback: string) => safeFileName(name, 'x', fallback).slice(0, -2)
