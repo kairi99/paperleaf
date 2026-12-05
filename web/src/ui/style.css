@@ -84,11 +84,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sheet .btn.sec{background:none;border:1.5px solid var(--line);color:var(--acx)}.sheet .note{display:flex;gap:.5rem;align-items:center;color:var(--tx2);font-size:.875rem}.sheet .msg{color:#d92d20}.sheet .prog{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px}.sheet .prog button{min-height:44px;padding:0 .5rem;color:var(--acx);font-weight:700}
 .two{display:flex;gap:.75rem;margin-top:.5rem}.two .btn{flex:1;padding:0 1rem}
 
-.view{flex:1;min-height:0;display:grid;place-items:center;padding:.5rem 1rem}
-.view img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15)}
-.tools{display:flex;justify-content:center;gap:1.5rem;padding:.5rem}
+.view{flex:1;min-height:0;position:relative;overflow:hidden}
+.view img{position:absolute;inset:.5rem 1rem;width:calc(100% - 2rem);height:calc(100% - 1rem);object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.2))}
+.view .err{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center}
+.view .err[hidden]{display:none}
+.tools{display:flex;justify-content:center;gap:1.5rem;padding:.5rem;background:var(--sheet);border-top:1px solid var(--line);border-radius:16px 16px 0 0;position:relative}
 .act{min-width:64px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;font-size:.75rem;color:var(--acx);font-weight:600}
-.filters{display:flex;justify-content:safe center;gap:.75rem;overflow-x:auto;overscroll-behavior-x:contain;padding:.5rem 1rem calc(1rem + env(safe-area-inset-bottom))}
+.filters{background:var(--sheet);display:flex;justify-content:safe center;gap:.75rem;overflow-x:auto;overscroll-behavior-x:contain;padding:.5rem 1rem calc(1rem + env(safe-area-inset-bottom))}
 .flt{flex:none;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:72px;min-height:44px;padding:.25rem;border-radius:14px;font-size:.75rem;font-weight:600;border:2px solid transparent}
 .flt img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#fff;border:1px solid var(--line)}
 .flt[aria-pressed=true]{border-color:var(--acx);background:var(--sel)}

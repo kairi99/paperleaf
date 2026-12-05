@@ -79,3 +79,40 @@ test.describe('shutter', () => {
     await page.mouse.move(5, 5); await page.mouse.up()
   })
 })
+
+const lum = (c: string) => {
+  const [r, g, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((v) => { const x = +v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+
+for (const scheme of ['light', 'dark'] as const) for (const [w, h] of [[393, 852], [430, 932], [393, 660]]) {
+  test(`Edit: a tall page never sits under the tools, ${scheme} ${w}x${h}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto('/paperleaf/')
+    await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible()
+    const buffer = Buffer.from(await page.evaluate(async () => { // a 1:3 receipt, light paper
+      const c = document.createElement('canvas'); c.width = 600; c.height = 1800
+      const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 1800); g.fillStyle = '#999'
+      for (let y = 40; y < 1800; y += 60) g.fillRect(60, y, 480, 20)
+      const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/jpeg'))
+      return [...new Uint8Array(await b.arrayBuffer())]
+    }))
+    await page.locator('input[type=file]').setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer })
+    await expect(page.getByRole('img', { name: '1 page' })).toBeVisible({ timeout: 30000 })
+    await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Page 1', exact: true }).click()
+    await expect(page.locator('.flt.ld')).toHaveCount(0, { timeout: 15000 })
+    await expect(page.locator('.view.ld')).toHaveCount(0)
+    const img = (await page.locator('.view img').boundingBox())!
+    for (const sel of ['.tools', '.filters']) {
+      const p = (await page.locator(sel).boundingBox())!
+      expect(img.y + img.height, `preview overlaps ${sel}`).toBeLessThanOrEqual(p.y + 0.5)
+    }
+    const { fg, bg } = await page.locator('.tools .act').first().evaluate((e) => ({ fg: getComputedStyle(e).color, bg: getComputedStyle(e.parentElement!).backgroundColor }))
+    expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+    if (scheme === 'light' && w === 393 && h === 852) await page.screenshot({ path: 'test-results/screens/21-edit-tall-light.png' })
+    if (scheme === 'dark' && w === 393 && h === 660) await page.screenshot({ path: 'test-results/screens/21-edit-tall-dark-short.png' })
+  })
+}
