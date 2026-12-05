@@ -61,7 +61,7 @@ export function showCamera(root: HTMLElement, opts: Opts): () => void {
   zoomB.hidden = torchB.hidden = true
   const guide = el('div', 'guide'); guide.setAttribute('aria-hidden', 'true'); guide.hidden = true
   const prompt = el('div', 'prompt'); prompt.hidden = true
-  const promptText = el('span'), skipB = el('button'); skipB.textContent = t('skipBack'); prompt.append(promptText, skipB)
+  const promptText = el('span'), stepB = el('span', 'step'), skipB = el('button'); skipB.textContent = t('skipBack'); prompt.append(promptText, stepB, skipB)
   const hint = el('div', 'hint'); hint.textContent = t('holdSteady'); hint.hidden = true; hint.setAttribute('aria-hidden', 'true')
   const live = el('div', 'sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite')
   const cam = el('div', 'cam'); cam.append(video, ov, guide, closeB, torchB, zoomB, mode, kind, prompt, bar, hint, live, build, dbg)
@@ -87,11 +87,12 @@ export function showCamera(root: HTMLElement, opts: Opts): () => void {
     guide.hidden = !flow.cardMode
     prompt.hidden = !flow.cardMode
     promptText.textContent = saved ? t('cardSaved') : t(flow.waiting ? 'cardBack' : 'cardFront')
-    skipB.hidden = !flow.waiting
+    stepB.textContent = flow.waiting ? '2 / 2' : '1 / 2'; stepB.hidden = saved
+    skipB.hidden = !flow.waiting || saved
   }
   function setKind(card: boolean) { flow.setCardMode(card); saved = false; showKind() }
   docB.onclick = () => setKind(false); cardB.onclick = () => setKind(true)
-  skipB.onclick = () => { flow.skipBack(); showKind() }
+  skipB.onclick = () => { flow.skipBack(); saved = true; clearTimeout(savedTimer); savedTimer = window.setTimeout(() => { saved = false; showKind() }, 2500); showKind() }
   showKind()
   const tip = installTip(); if (tip) cam.append(tip)
   // focus order: Done and the shutter come before the build label
