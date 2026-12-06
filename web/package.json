@@ -1,6 +1,6 @@
 {
   "name": "paperleaf-web",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Paperleaf for iPhone: scan to PDF in the browser, fully on-device.",
   "scripts": {
     "test": "vitest run",

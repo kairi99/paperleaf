@@ -84,6 +84,18 @@ Signatures stay on your phone and are only added to pages you choose.
 - The camera is used only to scan.
 - Your scans stay on your phone. Uninstalling the app, or moving to a new phone, removes them. Export anything you want to keep.
 
+### Paperleaf Web (iPhone)
+
+Paperleaf Web runs in Safari: <https://kairi99.github.io/paperleaf/>. Tap **Share**, then **Add to Home Screen** to get an icon.
+
+- Scan with the camera. Choose **Auto** or **Manual** in **Capture mode**. Use **Zoom** and the flash.
+- Choose **ID card** instead of **Document**: scan the front, then "Now scan the back". Both sides go on one page.
+- Tap **Add pages**, then **Import photos** to use pictures from your gallery.
+- Open **Edit page** to change **Corners**, **Rotate**, or pick a filter: **Original**, **Enhance**, **Lighten**, **Eco**, **B&W** or **Greyscale**.
+- In **Pages**, drag to reorder or tap **Delete**.
+- Tap **Export**, choose **PDF** and/or **Image**, optionally **Add watermark**, then **Share** or **Download**.
+- Not available yet: saved scans, signatures, password PDFs, text recognition and Word export.
+
 ---
 
 ## Guía de usuario de Paperleaf
@@ -167,3 +179,15 @@ Las firmas se quedan en tu teléfono y solo se añaden a las páginas que elijas
 - Sin anuncios. Sin cuenta.
 - La cámara se usa solo para escanear.
 - Tus escaneos se quedan en tu teléfono. Si desinstalas la app o cambias de teléfono, se borran. Exporta lo que quieras conservar.
+
+### Paperleaf Web (iPhone)
+
+Paperleaf Web funciona en Safari: <https://kairi99.github.io/paperleaf/>. Toca **Compartir** y luego **Añadir a pantalla de inicio** para tener un icono.
+
+- Escanea con la cámara. Elige **Automático** o **Manual** en **Modo de captura**. Usa el **Zoom** y el flash.
+- Elige **Documento de identidad** en vez de documento: escanea el anverso y luego "Ahora escanea el reverso". Las dos caras van en una página.
+- Toca **Añadir páginas** y luego **Importar fotos** para usar imágenes de tu galería.
+- Abre la edición de la página para cambiar **Esquinas**, **Girar** o elegir un filtro: **Sin filtro**, **Mejorar**, **Aclarar**, **Eco**, **B/N** o **Escala de grises**.
+- En **Páginas**, arrastra para reordenar o toca **Eliminar**.
+- Toca **Exportar**, elige **PDF** y/o **Imagen**, si quieres **Añadir marca de agua**, y luego **Compartir** o **Descargar**.
+- Aún no disponible: escaneos guardados, firmas, PDF con contraseña, reconocimiento de texto y exportación a Word.

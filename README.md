@@ -17,30 +17,12 @@ You can make a PDF, a Word file or images from paper.
 
 ## What it does
 
-- Scan pages with the camera. Capture is manual by default (automatic is in Settings). Pinch to zoom. There is a mode for ID cards (front and back).
-- Import photos from your gallery.
-- Fix pages: move the corners, rotate, choose a filter, retake, reorder, delete.
-- Export as PDF, Word or Image. You can pick more than one format at once.
-- Make PDFs searchable, add a watermark, or lock a PDF with a password.
-- Copy the text from a scan (English and Spanish).
-- Draw a signature and place it on a page.
-- Use it in English or Spanish.
-
-See the [user guide](docs/USER-GUIDE.md) (English and Spanish).
-
-## Privacy
-
-- The camera is used only to scan your pages.
-- Everything happens on your phone. Text is recognised on the phone too.
-- Scans and signatures stay on your phone until you export or share them.
-- Uninstalling the app, or moving to a new phone, removes your scans. Export what you want to keep.
-
-## Paperleaf Web (iPhone)
-
-Paperleaf Web is a version of Paperleaf that runs in Safari on iPhone. Open <https://kairi99.github.io/paperleaf/>.
-
-- Scan pages with the camera, fix the corners, rotate, and choose Enhance, B&W or Original.
-- Make a PDF and share it.
+- Scan with the camera: **Auto** or **Manual** capture, zoom and flash.
+- **ID card** mode puts the front and back on one page.
+- Import photos from the gallery.
+- Six filters: Original, Enhance, Lighten, Eco, B&W and Greyscale.
+- Adjust corners, rotate, reorder and delete pages.
+- Export as PDF and/or images in one go, with an optional watermark, then share or download.
 - Works offline after your first visit. Available in English and Spanish.
 
 **Add it to your Home Screen:**
@@ -55,11 +37,11 @@ Limits:
 
 - Nothing is saved. Pages are kept only until you share them.
 - Built and tested for iPhone Safari.
-- It has fewer features than the Android app: no filters beyond the three above, no import from the gallery, no image or Word export, no watermark, no automatic capture, no ID card mode, no saved scans, no signatures, no password PDFs and no text recognition.
+- Still missing compared with the Android app: saved scans, signatures, password PDFs, text recognition / searchable PDFs and Word export.
 
 ### Privacy
 
-- Nothing is uploaded or saved. All processing happens on your phone.
+- Nothing is uploaded or saved. All processing happens on your phone. Only your Auto/Manual capture choice is remembered on the phone, never your scans.
 - The app's own files are downloaded from GitHub Pages, so GitHub can see that the page was visited (IP address, time and browser). It never sees your scans.
 - Updates arrive automatically from this repository, so the repository is the app's trust anchor.
 
