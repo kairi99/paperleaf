@@ -1,0 +1,212 @@
+Paperleaf Web: open source notices
+=====================================================================
+
+Paperleaf
+Copyright (c) 2026 the Paperleaf authors
+
+Paperleaf's own code is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later).
+The full text is in LICENSE in the source repository.
+Source code: https://github.com/kairi99/paperleaf (this build is the tag web-v<version>,
+where <version> is the number shown on the camera screen).
+
+Everything runs on your iPhone. Paperleaf makes no network requests while you use it.
+
+=====================================================================
+FairScan
+=====================================================================
+
+This project includes code adapted from FairScan:
+
+  Source:    https://github.com/pynicolas/FairScan
+  Commit:    23870bd96f65134dc43c603f37015debd8802b6c
+  Copyright: 2025-2026 The FairScan authors
+  Licence:   GPL-3.0-or-later
+
+Paperleaf Web is a TypeScript port of Paperleaf's Android app, which adapts
+these FairScan sources: page detection, the quad stabiliser, the image filters
+and the corner rules. Each ported file says so in its header, and FairScan's
+copyright is kept.
+
+=====================================================================
+Segmentation model
+=====================================================================
+
+The web app ships web/public/models/fairscan-segmentation-model.onnx, the same
+v1.2.0 model converted with tf2onnx 1.16.1. The paragraph below is from NOTICE.
+
+Segmentation model (app/src/main/assets/fairscan-segmentation-model.tflite):
+
+  Source:    https://github.com/pynicolas/fairscan-segmentation-model
+  Release:   v1.2.0 (fairscan-segmentation-model.tflite, 4921040 bytes)
+  SHA-256:   96e14d7e610dd0c27b768b228fbc553b4ec119ebe68f3a3594029a25400691d2
+  Copyright: none stated for the model file itself
+  Licence:   GNU GPLv3. The repository README says "released under the GNU
+             GPLv3 license" and its LICENSE is GPL version 3. Neither says
+             "or later" for the model, so none is claimed here. (The
+             repository's train.py header says version 3 or later, but that
+             is the training script, not the model.)
+
+Unresolved risk (not legal advice): the model was trained on the
+fairscan-segmentation-dataset photos, which are licensed CC BY-NC-SA 4.0
+(https://github.com/pynicolas/fairscan-segmentation-dataset). Whether that
+licence affects a model trained on them is not settled here. The photos are
+not included in this repository. Decision (2026-12-03): the model is kept. Paperleaf is
+distributed free of charge, and this question will be revisited before any commercial use (see
+docs/LICENCES.md).
+
+=====================================================================
+pdf-lib 1.17.1 (bundled into the page; writes the PDF in your browser)
+=====================================================================
+
+Source: https://github.com/Hopding/pdf-lib
+
+MIT License
+
+Copyright (c) 2019 Andrew Dillon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=====================================================================
+ONNX Runtime Web 1.31.1 (runs the model; the wasm runtime is in vendor/ort)
+=====================================================================
+
+Source: https://github.com/microsoft/onnxruntime (npm package onnxruntime-web 1.31.1, licence field MIT)
+The npm package ships no LICENSE or ThirdPartyNotices file, so the standard MIT text is given here.
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=====================================================================
+Inter 4.1 (typeface; a Latin subset of the unmodified variable font)
+=====================================================================
+
+Source: https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
