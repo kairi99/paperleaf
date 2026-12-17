@@ -2,9 +2,12 @@
 package io.github.kairi99.scanner.camera
 
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
@@ -15,9 +18,11 @@ import io.github.kairi99.scanner.capture.CaptureResult
 import io.github.kairi99.scanner.capture.JpegPageDetector
 import io.github.kairi99.scanner.detection.DocumentDetector
 import io.github.kairi99.scanner.imaging.Quad
+import io.github.kairi99.scanner.imaging.filters.PageFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -25,6 +30,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Hands over the photo: writes a JPEG (with its EXIF orientation) into the file, or throws. */
 typealias PhotoTaker = suspend (File) -> Unit
+
+/** The saved page for the reveal: [original] is shown below the sweeping bar, [filtered] above it. */
+class Reveal(val kind: RevealKind, val id: Int, val original: ImageBitmap?, val filtered: ImageBitmap)
 
 /**
  * One camera session: the pages taken since the screen opened. Survives screen rotation. It owns the plain
@@ -42,6 +50,9 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
     var outline by mutableStateOf<Outline?>(null)
     var thumbnail by mutableStateOf<ImageBitmap?>(null); private set
     var thumbnailLoading by mutableStateOf(false); private set
+    var reveal by mutableStateOf<Reveal?>(null); private set
+    var blinks by mutableIntStateOf(0); private set // each step is one white blink over the preview
+    var thumbBounds by mutableStateOf<Rect?>(null) // where the reveal lands
     var detectorReady by mutableStateOf(false); private set
     var setupFailed by mutableStateOf(false); private set
     var cameraProblem by mutableStateOf(false)
@@ -81,7 +92,7 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
 
     fun bind(key: List<Int>): Int? = state.bind(key).also { if (it != null) refresh() }
     fun bindFailed(gen: Int) = state.bindFailed(gen)
-    fun unbind() { state.unbind(); outline = null; cameraReady = false; photoTaker = null; refresh() }
+    fun unbind() { state.unbind(); reveal = null; outline = null; cameraReady = false; photoTaker = null; refresh() }
 
     /** Close or Back: true when the screen may leave now; during a save it leaves afterwards ([CameraUi.leave]). */
     fun requestClose() = state.requestClose().also { refresh() }
@@ -102,7 +113,16 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
         if (state.manualShutter()) { refresh(); runCapture() }
     }
 
-    private fun refresh() { ui = state.ui() }
+    private fun refresh() { ui = state.ui(); if (state.reveal == RevealKind.None) reveal = null }
+
+    /** Android's animations are switched off (Settings > Accessibility > Remove animations). */
+    private fun reducedMotion() = Settings.Global.getFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    /** At the shutter moment (main thread). */
+    fun blink() { if (!reducedMotion()) blinks++ }
+
+    /** The reveal animation ended (or was dropped) on the screen. */
+    fun endReveal(id: Int) { state.endReveal(id); refresh() }
 
     private fun runCapture() {
         val taker = photoTaker
@@ -132,10 +152,29 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) { file.delete() }
             }
-            state.endCapture(result)
+            state.endCapture(result, reducedMotion())
             refresh()
-            if (result is CaptureResult.Saved && mode !is CameraMode.Retake) loadThumbnail(result)
+            if (result is CaptureResult.Saved && mode !is CameraMode.Retake) {
+                val kind = state.reveal
+                val id = state.revealId
+                launch { if (kind != RevealKind.None) loadReveal(result, kind, id) } // never delays the shutter or the thumbnail
+                loadThumbnail(result)
+            }
         }
+    }
+
+    /** Renders both looks of the page; skips the reveal silently when it fails or is not ready in 1.5 s. */
+    private suspend fun loadReveal(saved: CaptureResult.Saved, kind: RevealKind, id: Int) {
+        val images = try {
+            withTimeoutOrNull(REVEAL_WAIT_MS) {
+                val original = if (kind == RevealKind.Full) app.renderer.preview(saved.document.id, saved.page, REVEAL_SIDE, PageFilter.ORIGINAL) else null
+                original to app.renderer.preview(saved.document.id, saved.page, REVEAL_SIDE)
+            }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { null }
+        catch (e: OutOfMemoryError) { null }
+        if (images == null) { endReveal(id); return }
+        if (state.revealId == id && state.reveal != RevealKind.None) reveal = Reveal(kind, id, images.first?.asImageBitmap(), images.second.asImageBitmap())
     }
 
     private suspend fun loadThumbnail(saved: CaptureResult.Saved) {
@@ -162,5 +201,7 @@ class CameraViewModel(private val app: PaperleafApp, private val mode: CameraMod
 
     private companion object {
         const val TEMP_PREFIX = "capture-"
+        const val REVEAL_SIDE = 720
+        const val REVEAL_WAIT_MS = 1500L
     }
 }

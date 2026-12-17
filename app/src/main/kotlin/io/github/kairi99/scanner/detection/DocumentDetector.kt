@@ -29,8 +29,10 @@ import io.github.kairi99.scanner.imaging.Quad
 import io.github.kairi99.scanner.imaging.detectDocumentQuad
 import io.github.kairi99.scanner.imaging.scaledTo
 import org.opencv.android.OpenCVLoader
+import org.opencv.android.Utils
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.imgproc.Imgproc
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 import org.tensorflow.lite.support.common.FileUtil
@@ -104,11 +106,21 @@ class DocumentDetector(context: Context, numThreads: Int = DEFAULT_DETECTION_THR
         val inferenceMs = (System.nanoTime() - start) / 1_000_000
 
         val mask = ProbabilityMask(readProbabilities(output), maskWidth, maskHeight)
+        // The frame's luma, so the outline can be snapped to the paper's real edges
+        val rgba = Mat()
+        val gray = Mat()
         val quad = try {
-            detectDocumentQuad(mask, ImageSize(bitmap.width, bitmap.height), mode)
+            val hasLuma = try {
+                Utils.bitmapToMat(bitmap, rgba)
+                Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
+                true
+            } catch (e: Exception) { false } // unusual bitmap format: the outline just keeps the mask edges
+            detectDocumentQuad(mask, ImageSize(bitmap.width, bitmap.height), mode, if (hasLuma) gray else null)
                 ?.scaledTo(maskWidth.toDouble(), maskHeight.toDouble(), 1.0, 1.0)
         } finally {
             mask.release()
+            rgba.release()
+            gray.release()
         }
         DetectionResult(quad, inferenceMs, (System.nanoTime() - start) / 1_000_000, prepareMs)
     }
@@ -137,6 +149,15 @@ class DocumentDetector(context: Context, numThreads: Int = DEFAULT_DETECTION_THR
 
         override fun toMat(): Mat {
             val bytes = ByteArray(width * height) { if (probabilities[it] >= 0.5f) 255.toByte() else 0 }
+            return Mat(height, width, CvType.CV_8UC1).also {
+                it.put(0, 0, bytes)
+                mats += it
+            }
+        }
+
+        /** 8-bit probabilities, so the outline can be placed at the EDGE_LEVEL (0.9) contour with sub-pixel precision. */
+        override fun toProbabilityMat(): Mat {
+            val bytes = ByteArray(width * height) { Math.round(probabilities[it] * 255f).toByte() }
             return Mat(height, width, CvType.CV_8UC1).also {
                 it.put(0, 0, bytes)
                 mats += it

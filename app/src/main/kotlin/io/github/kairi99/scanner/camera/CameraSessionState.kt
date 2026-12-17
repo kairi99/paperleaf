@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.kairi99.scanner.camera
 
+import android.media.AudioManager
 import io.github.kairi99.scanner.capture.AutoCapture
 import io.github.kairi99.scanner.capture.AutoCaptureState
 import io.github.kairi99.scanner.capture.CaptureResult
@@ -51,6 +52,8 @@ sealed interface CameraPrompt {
     data object MoveBack : CameraPrompt
     data object Saving : CameraPrompt
     data class Saved(val pageNumber: Int) : CameraPrompt
+    /** Saved, but the whole photo was kept: the page edges were not found. */
+    data object EdgesNotFound : CameraPrompt
     data object StorageFull : CameraPrompt
     data object SaveFailed : CameraPrompt
     data object PhotoFailed : CameraPrompt
@@ -70,6 +73,29 @@ data class CameraUi(
     val shutterEnabled get() = !capturing
     val canFinish get() = pageCount > 0 && !capturing && !retake
 }
+
+/** How a saved page is shown over the preview: all steps for the session's first page, only the shrink for later ones. */
+enum class RevealKind { Full, Quick, None }
+
+/** Nothing when Android's animations are off; the first capture of the session gets the full reveal. */
+fun revealKind(capturesSoFar: Int, reducedMotion: Boolean) = when {
+    reducedMotion -> RevealKind.None
+    capturesSoFar == 0 -> RevealKind.Full
+    else -> RevealKind.Quick
+}
+
+/** The blink plays only for a count that grew while the screen was showing, not for one left from before a rotation. */
+fun shouldBlink(seenAtStart: Int, count: Int) = count > seenAtStart
+
+/** How long the pill keeps this message, or null when it stays. */
+fun messageMs(p: CameraPrompt): Long? = when (p) {
+    is CameraPrompt.Saved, CameraPrompt.CardSaved -> 2500L
+    CameraPrompt.StorageFull, CameraPrompt.SaveFailed, CameraPrompt.EdgesNotFound, CameraPrompt.PhotoFailed -> 6000L
+    else -> null
+}
+
+/** The shutter sound only plays when the phone is not on silent or vibrate, unless the device must play it (the law in some countries). */
+fun shouldPlayShutterSound(ringerMode: Int, mustPlay: Boolean = false) = mustPlay || ringerMode == AudioManager.RINGER_MODE_NORMAL
 
 /** What the capture in progress will do. */
 sealed interface CaptureKind {
@@ -124,6 +150,11 @@ class CameraSessionState(
     /** Fixed by [beginCapture]; the caller picks the pipeline call from it. */
     var captureKind: CaptureKind = CaptureKind.Page; private set
 
+    /** The reveal of the page saved last; [RevealKind.None] once a new capture, a close or an unbind ended it. [revealId] tells reveals apart. */
+    var reveal = RevealKind.None; private set
+    var revealId = 0; private set
+    private var captures = 0
+
     /** True once the screen should be left: a close asked for during a save, or the one retake photo saved. */
     var shouldLeave = false; private set
     private var closePending = false
@@ -151,6 +182,7 @@ class CameraSessionState(
 
     /** The camera is released (screen stopped). Later results of the old binding are dropped. */
     fun unbind() {
+        reveal = RevealKind.None
         boundKey = null
         generation++
         resetLive()
@@ -201,6 +233,7 @@ class CameraSessionState(
 
     /** Close or Back. True when the screen may leave now; during a save it leaves when [endCapture] runs instead. */
     fun requestClose(): Boolean {
+        reveal = RevealKind.None
         if (!capturing) return true
         closePending = true
         return false
@@ -209,6 +242,7 @@ class CameraSessionState(
     fun beginCapture(quad: Quad?): Boolean {
         if (capturing || retaken) return false // a retake takes exactly one photo
         capturing = true
+        reveal = RevealKind.None
         captureKind = when {
             mode is CameraMode.Retake -> CaptureKind.Page
             waitingCard != null -> CaptureKind.CardBack(waitingCard!!)
@@ -222,7 +256,7 @@ class CameraSessionState(
     }
 
     /** [result] is null when the photo could not be taken or read. */
-    fun endCapture(result: CaptureResult?) {
+    fun endCapture(result: CaptureResult?, reducedMotion: Boolean = false) {
         capturing = false
         autoCapture.onCaptured(captureQuad)
         captureQuad = null
@@ -230,11 +264,13 @@ class CameraSessionState(
         if (closePending || retaken) shouldLeave = true
         message = when (result) {
             is CaptureResult.Saved -> if (mode is CameraMode.Retake) null else {
+                reveal = if (shouldLeave) RevealKind.None else revealKind(captures++, reducedMotion) // leaving: the render would be wasted
+                revealId++
                 docId = result.document.id
                 latestPageId = result.page.id
                 pageCount = result.document.pages.size // a card is one page, front and back
                 when (captureKind) {
-                    CaptureKind.Page -> CameraPrompt.Saved(pageCount)
+                    CaptureKind.Page -> if (result.corners == null) CameraPrompt.EdgesNotFound else CameraPrompt.Saved(pageCount) // corners null: the whole photo was kept
                     CaptureKind.CardFront -> { if (cardMode) waitingCard = result.page.id; null } // the "scan the back" prompt shows
                     is CaptureKind.CardBack -> { waitingCard = null; CameraPrompt.CardSaved }
                 }
@@ -247,6 +283,9 @@ class CameraSessionState(
         }
         messageId++
     }
+
+    /** The screen finished reveal [id]; an older reveal's end does nothing. */
+    fun endReveal(id: Int) { if (id == revealId) reveal = RevealKind.None }
 
     /** Clears the message with [id]; a timer for an older message does nothing. */
     fun clearMessage(id: Int) {

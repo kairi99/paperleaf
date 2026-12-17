@@ -36,4 +36,16 @@ class DetectionSmokeTest {
         }
         assertThat(detectDocumentQuad(mask, ImageSize(640.0, 640.0), Mode.LIVE_ANALYSIS)).isNull()
     }
+
+    // 1.2.0 phone report: a photo of a wall got a tiny outline (no "edges not found" hint, and a page of a few pixels).
+    @Test fun tinyBlobIsNotAPageInCapture() {
+        val mask = object : Mask {
+            override val width = 256
+            override val height = 256
+            override fun toMat(): Mat = Mat.zeros(256, 256, CvType.CV_8UC1).also {
+                Imgproc.rectangle(it, org.opencv.core.Point(100.0, 100.0), org.opencv.core.Point(124.0, 118.0), Scalar(255.0), -1) // 0.7% of the frame
+            }
+        }
+        assertThat(detectDocumentQuad(mask, ImageSize(640.0, 640.0), Mode.CAPTURE)).isNull()
+    }
 }

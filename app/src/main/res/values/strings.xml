@@ -30,6 +30,7 @@
     <string name="loading">Loading</string>
     <string name="camera_prompt_saving">Saving…</string>
     <string name="camera_page_saved" tools:ignore="PluralsCandidate">Page %1$d saved</string>
+    <string name="camera_edges_not_found">Couldn’t find the page edges. You can adjust the corners.</string>
     <string name="camera_pages_count" tools:ignore="PluralsCandidate">Pages: %1$d</string>
     <string name="camera_edit_latest">Edit latest page</string>
     <string name="camera_error_storage_full">Phone storage is full. Your earlier pages are safe.</string>

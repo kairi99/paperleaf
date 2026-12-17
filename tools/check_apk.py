@@ -135,6 +135,7 @@ def releaseApksHaveDistinctVersionCodes(apks):
 # Classes native code or the loader reaches by name: original name -> a native method it must still have (None: just present).
 JNI_NEEDED = {
     "org.opencv.core.Mat": "nGet",
+    "org.opencv.core.CvException": None,
     "com.googlecode.tesseract.android.TessBaseAPI": "nativeInitOem",
     "org.tensorflow.lite.NativeInterpreterWrapper": "createInterpreter",
     "org.tensorflow.lite.Interpreter": None,
@@ -169,7 +170,7 @@ def jni_problems(natives, mapping_text):
     names, problems = mapped_names(mapping_text), []
     for cls, native in JNI_NEEDED.items():
         desc = "L" + names.get(cls, cls).replace(".", "/") + ";"
-        if cls.startswith("com.tom_roush.") and names.get(cls, cls) != cls:
+        if (cls.startswith("com.tom_roush.") or cls == "org.opencv.core.CvException") and names.get(cls, cls) != cls:  # found by name
             problems.append(f"{cls} was renamed")
         if desc not in natives:
             problems.append(f"release DEX lacks {cls}")

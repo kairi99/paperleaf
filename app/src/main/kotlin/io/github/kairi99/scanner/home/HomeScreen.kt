@@ -100,9 +100,11 @@ fun HomeScreen(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(IMPORT_MAX_ITEMS)) { uris -> importer.start(uris) }
     val importState by importer.state.collectAsState()
     var skipped by rememberSaveable { mutableIntStateOf(0) }
+    var noEdges by rememberSaveable { mutableStateOf(false) }
     (importState as? ImportState.Finished)?.let { done ->
         LaunchedEffect(done) {
             skipped = done.result.skipped
+            noEdges = done.result.noEdges
             importer.consume()
             if (done.openEdit && done.result.docId != null) onImported(done.result.docId, done.result.firstPageId)
         }
@@ -130,7 +132,7 @@ fun HomeScreen(
         Column(Modifier.fillMaxWidth().padding(ClearSpacing.l), verticalArrangement = Arrangement.spacedBy(ClearSpacing.xs)) {
             val running = importState as? ImportState.Running
             if (running != null) ImportProgress(running)
-            else if (skipped > 0) ImportNotice(skipped) { skipped = 0 }
+            else if (skipped > 0 || noEdges) ImportNotice(skipped, noEdges) { skipped = 0; noEdges = false }
             PrimaryButton(stringResource(R.string.action_scan), onScan, Modifier.fillMaxWidth(), icon = ClearIcons.Scan)
             TertiaryButton(
                 stringResource(R.string.action_import_photos), { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -155,11 +157,14 @@ private fun ImportProgress(state: ImportState.Running) {
     }
 }
 
-/** Says how many photos were skipped; the close button is a 48 dp target. */
+/** Says how many photos were skipped and, once, that some had no page edges found; the close button is a 48 dp target. */
 @Composable
-private fun ImportNotice(count: Int, onDismiss: () -> Unit) {
+private fun ImportNotice(count: Int, noEdges: Boolean, onDismiss: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = ClearSpacing.xs).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-        ClearText(pluralStringResource(R.plurals.import_skipped, count, count), Modifier.weight(1f), role = TextRole.Secondary)
+        Column(Modifier.weight(1f)) {
+            if (count > 0) ClearText(pluralStringResource(R.plurals.import_skipped, count, count), role = TextRole.Secondary)
+            if (noEdges) ClearText(stringResource(R.string.camera_edges_not_found), role = TextRole.Secondary)
+        }
         IconButton48(ClearIcons.Close, stringResource(R.string.action_close), onDismiss)
     }
 }

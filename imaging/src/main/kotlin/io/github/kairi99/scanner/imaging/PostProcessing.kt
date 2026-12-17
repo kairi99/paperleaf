@@ -70,9 +70,9 @@ fun enhanceColorImage(bgr: Mat, enableWhiteBalance: Boolean = true): Mat {
     Core.add(lFloat, Scalar(1.0), lFloat)
 
     val scaleFactor = 2.0
-    val smallSize = Size(
-        lFloat.cols() / scaleFactor,
-        lFloat.rows() / scaleFactor
+    val smallSize = Size( // at least 1 px: a 1 px side would halve to 0 and resize() throws
+        (lFloat.cols() / scaleFactor).coerceAtLeast(1.0),
+        (lFloat.rows() / scaleFactor).coerceAtLeast(1.0)
     )
 
     val lSmall = Mat()
@@ -237,7 +237,8 @@ internal fun flattenedGrayscale(img: Mat): Mat {
     val logImg = Mat()
     Core.log(imgFloat, logImg)
 
-    val kernelSizes = listOf(maxDim / 6, maxDim / 50)
+    // At least 1: a page under 50 px gave a window of size 0, and boxFilter throws
+    val kernelSizes = listOf(maxDim / 6, maxDim / 50).map { it.coerceAtLeast(1.0) }
     val weight = 1.0 / kernelSizes.size
     val retinex = Mat.zeros(gray.size(), CvType.CV_32F)
     val blur = Mat()

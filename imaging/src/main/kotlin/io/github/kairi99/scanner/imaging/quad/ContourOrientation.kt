@@ -33,7 +33,9 @@ fun findQuadFromContourOrientation(
     smoothWindow: Int = 5,
     maxAngleVar: Double = Math.toRadians(5.0),
     mergeAngle: Double = Math.toRadians(7.0),
-    minSideLengthRatio: Double = 0.03
+    minSideLengthRatio: Double = 0.03,
+    frameWidth: Double = 0.0,
+    frameHeight: Double = 0.0,
 ): List<Point>? {
 
     if (contour.size < 20) return null
@@ -51,15 +53,15 @@ fun findQuadFromContourOrientation(
         minAngleSeparation = Math.toRadians(25.0)
     )
 
-    if (dominantSegments.size != 4) return null
+    val canUseFrame = frameWidth > 0 && frameHeight > 0
+    if (dominantSegments.size != 4 && !(dominantSegments.size == 3 && canUseFrame)) return null
 
-    val lines = dominantSegments.map {
-        val points = if (it.start < it.end)
-            contour.subList(it.start, it.end)
-        else
-            contour.subList(it.start, contour.size) + contour.subList(0, it.end)
-        fitLine(points)
-    }
+    fun points(it: ContourSegment) = if (it.start < it.end)
+        contour.subList(it.start, it.end)
+    else
+        contour.subList(it.start, contour.size) + contour.subList(0, it.end)
+    val lines = dominantSegments.map { fitLine(points(it)) }
+    if (dominantSegments.size == 3) return closeWithFrameBorder(contour, dominantSegments, lines, frameWidth, frameHeight)
 
     val corners = mutableListOf<Point>()
     for (i in 0 until 4) {
@@ -68,6 +70,73 @@ fun findQuadFromContourOrientation(
         corners += p
     }
     return corners
+}
+
+/**
+ * Three dominant sides and a page that leaves the frame: the fourth side is a border of the frame. It is the one
+ * nearest to the stretch of contour between the two sides that are not joined by a corner (the largest gap).
+ * Null if no border gives a convex quad whose corners are at most 5% outside the frame.
+ */
+private fun closeWithFrameBorder(
+    contour: List<Point>, segs: List<ContourSegment>, lines: List<Line>, fw: Double, fh: Double,
+): List<Point>? {
+    val n = contour.size
+    // contour length from the end of one side to the start of the next one (cyclic order)
+    fun gap(i: Int): Double {
+        val a = segs[i].end
+        val b = segs[(i + 1) % 3].start
+        var len = 0.0
+        var k = a
+        while (k != b) { val j = (k + 1) % n; len += hypot(contour[j].x - contour[k].x, contour[j].y - contour[k].y); k = j }
+        return len
+    }
+    val gi = (0 until 3).maxByOrNull { gap(it) } ?: return null
+    val first = (gi + 1) % 3
+    val order = listOf(first, (first + 1) % 3, (first + 2) % 3)
+    val l1 = lines[order[0]]
+    val l2 = lines[order[1]]
+    val l3 = lines[order[2]]
+    val gapPts = ArrayList<Point>()
+    var k = segs[order[2]].end
+    while (k != segs[order[0]].start) { gapPts += contour[k]; k = (k + 1) % n }
+    val mx = 0.05 * fw
+    val my = 0.05 * fh
+    val borders = listOf(
+        Line(Point(0.0, 0.0), Point(0.0, 1.0)) to { p: Point -> p.x },
+        Line(Point(fw, 0.0), Point(0.0, 1.0)) to { p: Point -> fw - p.x },
+        Line(Point(0.0, 0.0), Point(1.0, 0.0)) to { p: Point -> p.y },
+        Line(Point(0.0, fh), Point(1.0, 0.0)) to { p: Point -> fh - p.y },
+    )
+    val a12 = intersectLines(l1, l2) ?: return null
+    val a23 = intersectLines(l2, l3) ?: return null
+    var best: List<Point>? = null
+    var bestDist = Double.MAX_VALUE
+    for ((border, dist) in borders) {
+        if (angleBetweenLines(border, l1) < Math.toRadians(25.0) || angleBetweenLines(border, l3) < Math.toRadians(25.0)) continue
+        val p0 = intersectLines(border, l1) ?: continue
+        val p3 = intersectLines(l3, border) ?: continue
+        val quad = listOf(p0, a12, a23, p3)
+        if (quad.any { it.x < -mx || it.x > fw + mx || it.y < -my || it.y > fh + my } || !isConvexQuad(quad)) continue
+        val d = if (gapPts.isEmpty()) dist(p0) + dist(p3) else gapPts.map(dist).average()
+        if (d < bestDist) { bestDist = d; best = quad }
+    }
+    return best
+}
+
+private fun angleBetweenLines(a: Line, b: Line): Double {
+    val d = abs(normalizeAngle(atan2(a.d.y, a.d.x) - atan2(b.d.y, b.d.x)))
+    return minOf(d, Math.PI - d)
+}
+
+private fun isConvexQuad(p: List<Point>): Boolean {
+    var sign = 0.0
+    for (i in 0 until 4) {
+        val a = p[i]; val b = p[(i + 1) % 4]; val c = p[(i + 2) % 4]
+        val cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+        if (cross == 0.0) return false
+        if (sign == 0.0) sign = cross else if (cross * sign < 0) return false
+    }
+    return true
 }
 
 private fun normalizeAngle(a: Double): Double {

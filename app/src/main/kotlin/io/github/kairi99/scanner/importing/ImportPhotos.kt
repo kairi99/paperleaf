@@ -35,10 +35,11 @@ fun <C> drawOnWhite(canvas: C, fillWhite: (C) -> Unit, drawPhoto: (C) -> Unit) {
 }
 
 /** Where a saved photo went. */
-data class SavedPage(val docId: String, val pageId: String)
+/** [noEdges] is true when no page edges were found, so the whole photo was kept. */
+data class SavedPage(val docId: String, val pageId: String, val noEdges: Boolean = false)
 
 /** [docId] and [firstPageId] are null when nothing was imported. */
-data class ImportResult(val docId: String?, val imported: Int, val skipped: Int, val firstPageId: String? = null)
+data class ImportResult(val docId: String?, val imported: Int, val skipped: Int, val firstPageId: String? = null, val noEdges: Boolean = false)
 
 /**
  * Imports [items] in order, one at a time. [toJpeg] gives an upright JPEG (null, an exception or running out of memory
@@ -52,6 +53,7 @@ suspend fun <T> importPhotos(
     var doc: SavedPage? = null
     var first: String? = null
     var imported = 0
+    var noEdges = false
     onProgress(0, items.size)
     items.forEachIndexed { i, item ->
         val saved = try {
@@ -63,8 +65,8 @@ suspend fun <T> importPhotos(
         } catch (e: OutOfMemoryError) {
             null
         }
-        if (saved != null) { imported++; if (doc == null) { doc = saved; first = saved.pageId } }
+        if (saved != null) { imported++; if (saved.noEdges) noEdges = true; if (doc == null) { doc = saved; first = saved.pageId } }
         onProgress(i + 1, items.size)
     }
-    return ImportResult(doc?.docId, imported, items.size - imported, first)
+    return ImportResult(doc?.docId, imported, items.size - imported, first, noEdges)
 }

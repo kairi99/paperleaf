@@ -14,6 +14,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -58,21 +59,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.kairi99.scanner.nav.thumbnailEditRoute
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,6 +97,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.kairi99.scanner.PaperleafApp
 import io.github.kairi99.scanner.R
+import io.github.kairi99.scanner.detection.OUTLINE_GLIDE_MS
 import io.github.kairi99.scanner.detection.lerpQuad
 import io.github.kairi99.scanner.detection.mapQuadToView
 import io.github.kairi99.scanner.ui.components.LoadingRing
@@ -107,9 +117,10 @@ import io.github.kairi99.scanner.ui.theme.TextRole
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private const val OUTLINE_MOVE_MS = 110 // one detection result interval at about 9 results a second
-private const val SAVED_MESSAGE_MS = 2500L
-private const val ERROR_MESSAGE_MS = 6000L
+private const val OUTLINE_MOVE_MS = OUTLINE_GLIDE_MS // one detection result interval at about 9 results a second
+private const val BLINK_MS = 150
+private const val SWEEP_MS = 700
+private const val SHRINK_MS = 350
 
 /**
  * The camera screen (mockup screen 2): live outline, Auto or Manual capture, thumbnail with page count, and Done. It
@@ -213,13 +224,7 @@ private fun CameraContent(activity: ComponentActivity, vm: CameraViewModel, onDo
     LaunchedEffect(Unit) { vm.refreshThumbnail() } // runs again each time the camera comes back from Edit
     val ui = vm.ui
     val openLatest = { thumbnailEditRoute(vm.doneTarget(), ui.capturing, ui.retake)?.let(onOpenEdit); Unit }
-    LaunchedEffect(ui.messageId) {
-        when (ui.prompt) {
-            is CameraPrompt.Saved, CameraPrompt.CardSaved -> { delay(SAVED_MESSAGE_MS); vm.clearMessage(ui.messageId) }
-            CameraPrompt.StorageFull, CameraPrompt.SaveFailed, CameraPrompt.PhotoFailed -> { delay(ERROR_MESSAGE_MS); vm.clearMessage(ui.messageId) }
-            else -> {}
-        }
-    }
+    LaunchedEffect(ui.messageId) { messageMs(ui.prompt)?.let { delay(it); vm.clearMessage(ui.messageId) } }
 
     AndroidView(
         // Pinch zooms; one finger does nothing here (no taps or drags exist on the preview).
@@ -241,6 +246,7 @@ private fun CameraContent(activity: ComponentActivity, vm: CameraViewModel, onDo
         },
     )
     OutlineLayer(vm)
+    BlinkLayer(vm)
 
     // Layout follows the available size, not the display rotation (split screen, foldables).
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -267,6 +273,7 @@ private fun CameraContent(activity: ComponentActivity, vm: CameraViewModel, onDo
                 BottomBar(vm, ui, binding, onDone, openLatest)
             }
         }
+        vm.reveal?.let { RevealLayer(vm, it) }
     }
 }
 
@@ -281,6 +288,7 @@ private fun promptText(p: CameraPrompt): String? = when (p) {
     CameraPrompt.MoveBack -> stringResource(R.string.camera_prompt_move_back)
     CameraPrompt.Saving -> stringResource(R.string.camera_prompt_saving)
     is CameraPrompt.Saved -> stringResource(R.string.camera_page_saved, p.pageNumber)
+    CameraPrompt.EdgesNotFound -> stringResource(R.string.camera_edges_not_found)
     CameraPrompt.StorageFull -> stringResource(R.string.camera_error_storage_full)
     CameraPrompt.SaveFailed -> stringResource(R.string.camera_error_save_failed)
     CameraPrompt.PhotoFailed -> stringResource(R.string.camera_error_photo_failed)
@@ -395,7 +403,7 @@ private fun PageThumbnail(vm: CameraViewModel, ui: CameraUi, onClick: () -> Unit
     val count = if (ui.pageCount > 0) stringResource(R.string.camera_pages_count, ui.pageCount) else null // the card check is announced by the pill
     val label = stringResource(R.string.camera_edit_latest)
     Box(
-        Modifier.size(48.dp).let {
+        Modifier.size(48.dp).onGloballyPositioned { vm.thumbBounds = it.boundsInRoot() }.let {
             if (count != null) it.clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label; stateDescription = count } else it
         },
     ) {
@@ -439,6 +447,65 @@ private fun Shutter(ui: CameraUi, cameraReady: Boolean, onClick: () -> Unit) {
             drawArc(ring, 0f, 360f, false, Offset(inset, inset), arcSize, alpha = if (progress != null) 0.3f else 1f, style = Stroke(stroke))
             if (progress != null) drawArc(ring, -90f, 360f * progress, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             drawCircle(Color.White, 27.dp.toPx())
+        }
+    }
+}
+
+/** A white flash over the preview at the shutter: 60% to 0 in 150 ms. */
+@Composable
+private fun BlinkLayer(vm: CameraViewModel) {
+    val alpha = remember { Animatable(0f) }
+    val seen = remember { vm.blinks } // a count from before this screen was composed is not a new photo
+    LaunchedEffect(vm.blinks) {
+        if (!shouldBlink(seen, vm.blinks)) return@LaunchedEffect
+        alpha.snapTo(0.6f)
+        alpha.animateTo(0f, tween(BLINK_MS, easing = LinearEasing))
+    }
+    Box(Modifier.fillMaxSize().clearAndSetSemantics {}.drawBehind { drawRect(Color.White, alpha = alpha.value) })
+}
+
+/**
+ * The saved page over the preview, in 80% of its width and 70% of its height. Full: a bar sweeps down (filtered above it,
+ * original below), then the page shrinks into the thumbnail. Quick: only the shrink. Takes no touches and is hidden from screen readers.
+ */
+@Composable
+private fun RevealLayer(vm: CameraViewModel, reveal: Reveal) {
+    val accent = Clear.colors.accentFill
+    val sweep = remember(reveal.id) { Animatable(if (reveal.kind == RevealKind.Full) 0f else 1f) }
+    val shrink = remember(reveal.id) { Animatable(0f) }
+    LaunchedEffect(reveal.id) {
+        if (reveal.kind == RevealKind.Full) sweep.animateTo(1f, tween(SWEEP_MS, easing = LinearEasing))
+        shrink.animateTo(1f, tween(SHRINK_MS))
+        vm.endReveal(reveal.id)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val aspect = reveal.filtered.width.toFloat() / reveal.filtered.height
+        val pageW = minOf(w * 0.8f, h * 0.7f * aspect)
+        val pageH = pageW / aspect
+        val target = vm.thumbBounds ?: Rect(w / 2, h / 2, w / 2, h / 2)
+        val end = minOf(target.width / pageW, target.height / pageH)
+        val density = LocalDensity.current
+        Box(
+            Modifier.align(Alignment.Center).size(with(density) { pageW.toDp() }, with(density) { pageH.toDp() })
+                .graphicsLayer {
+                    val p = shrink.value
+                    translationX = (target.center.x - w / 2) * p
+                    translationY = (target.center.y - h / 2) * p
+                    scaleX = 1f + (end - 1f) * p; scaleY = scaleX
+                }
+                .background(Color.White),
+        ) {
+            reveal.original?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+            Image(
+                reveal.filtered, null,
+                Modifier.fillMaxSize().drawWithContent { clipRect(bottom = size.height * sweep.value) { this@drawWithContent.drawContent() } },
+                contentScale = ContentScale.FillBounds,
+            )
+            Canvas(Modifier.fillMaxSize()) {
+                if (reveal.kind == RevealKind.Full && sweep.value < 1f) drawRect(accent, Offset(0f, size.height * sweep.value), Size(size.width, 3.dp.toPx()))
+            }
         }
     }
 }

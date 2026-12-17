@@ -331,4 +331,20 @@ class FiltersTest {
         }
     }
 
+
+    // A small outline in a small preview gives a page of a few pixels (1.2.0 phone crash: a filter window of size 0).
+    @Test
+    fun everyFilterSurvivesTinyPages() {
+        val failures = mutableListOf<String>()
+        for ((w, h) in listOf(1 to 1, 3 to 2, 8 to 8, 30 to 45, 49 to 20, 1 to 300)) {
+            val page = Mat(h, w, CvType.CV_8UC3, Scalar(200.0, 190.0, 180.0))
+            for (filter in PageFilter.entries) {
+                val out = try { applyFilter(page, filter) } catch (e: Exception) { failures += "$filter ${w}x$h: ${e.message?.substringAfter("error: ")?.take(110)}"; continue }
+                if (out.cols() != w || out.rows() != h) failures += "$filter ${w}x$h: size ${out.cols()}x${out.rows()}"
+                out.release()
+            }
+            page.release()
+        }
+        assertThat(failures).isEmpty()
+    }
 }

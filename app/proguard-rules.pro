@@ -8,3 +8,5 @@
 -keep class com.tom_roush.pdfbox.** { *; }
 -keep class com.tom_roush.fontbox.** { *; }
 -keep class com.tom_roush.harmony.** { *; }
+# OpenCV's native code throws this by name. Without it any OpenCV error aborts the whole app (found in 1.2.0 testing).
+-keep class org.opencv.core.CvException { *; }

@@ -15,7 +15,12 @@ import io.github.kairi99.scanner.imaging.norm
  * An agreeing pair resets the count. A page right after a miss resets it only when every corner is within
  * [agreeMove] of the outline being shown (the outline stays as it is); otherwise it counts towards hiding.
  */
-class ShownOutline(private val missesToHide: Int = 3, private val agreeMove: Double = 0.08) {
+class ShownOutline(private val missesToHide: Int = 3, private val agreeMove: Double = AGREE_MOVE) {
+    companion object {
+        /** How far (share of the frame) every corner may move between two results that still count as the same page. */
+        const val AGREE_MOVE = 0.08
+    }
+
 
     private var shown: Quad? = null
     private var previous: Quad? = null

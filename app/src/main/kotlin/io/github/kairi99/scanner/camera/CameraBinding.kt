@@ -4,8 +4,12 @@ package io.github.kairi99.scanner.camera
 
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
+import android.media.AudioManager
+import android.media.MediaActionSound
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import android.view.HapticFeedbackConstants
@@ -31,6 +35,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import io.github.kairi99.scanner.detection.DetectionResult
 import io.github.kairi99.scanner.detection.DocumentDetector
+import io.github.kairi99.scanner.detection.OutlineFilter
 import io.github.kairi99.scanner.detection.OutlineSpace
 import io.github.kairi99.scanner.detection.OutlineStep
 import io.github.kairi99.scanner.detection.analyzeFrame
@@ -47,7 +52,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Size of the bitmap that was analysed (after cropping) and how far it must be turned to be upright. */
-class FrameGeometry(val width: Int, val height: Int, val rotationDegrees: Int)
+class FrameGeometry(val width: Int, val height: Int, val rotationDegrees: Int) {
+    fun differsFrom(o: FrameGeometry?) = o == null || o.width != width || o.height != height || o.rotationDegrees != rotationDegrees
+}
 
 /**
  * What the outline layer draws. [source] and [geometry] are the shown corners as detected, so a draw at a different
@@ -76,6 +83,9 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor() // the only thread that runs detection
     @Volatile private var closing = false
+    private val outlineFilter = OutlineFilter(SystemClock::elapsedRealtime)
+    private val shutterSound = MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } // loaded once, released with the screen
+    private var lastGeometry: FrameGeometry? = null
 
     private var provider: ProcessCameraProvider? = null
     private var providerRequested = false
@@ -135,6 +145,7 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
         stop()
         mainHandler.removeCallbacksAndMessages(null)
         activity.getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
+        shutterSound.release()
         executor.shutdown() // the shared detector is not closed here: it belongs to the app
     }
 
@@ -248,7 +259,9 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
      */
     private suspend fun takePhoto(file: File) {
         val capture = imageCapture ?: throw IllegalStateException("camera not ready")
-        previewView?.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) // light tick; no sound
+        previewView?.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK) // light tick
+        vm.blink()
+        if (shouldPlayShutterSound(activity.getSystemService(AudioManager::class.java).ringerMode, Build.VERSION.SDK_INT >= 33 && MediaActionSound.mustPlayShutterSound())) shutterSound.play(MediaActionSound.SHUTTER_CLICK)
         suspendCancellableCoroutine { cont ->
             capture.takePicture(
                 ImageCapture.OutputFileOptions.Builder(file).build(), ContextCompat.getMainExecutor(activity),
@@ -304,7 +317,11 @@ class CameraBinding(private val activity: ComponentActivity, private val vm: Cam
 
     private fun onResult(gen: Int, quad: Quad?, geometry: FrameGeometry?) {
         val update = vm.onResult(gen, quad) ?: return // from an older binding
-        vm.outline = if (geometry == null) null else nextOutline(update.shown, geometry)
+        // Only the drawn outline is smoothed; auto-capture and the shutter got the raw quads inside vm.onResult
+        if (geometry == null || geometry.differsFrom(lastGeometry)) outlineFilter.reset()
+        lastGeometry = geometry
+        val drawn = outlineFilter.filter(update.shown)
+        vm.outline = if (geometry == null) null else nextOutline(drawn, geometry)
     }
 
     /** Chooses between hiding, showing at once and moving from the outline as drawn right now. */

@@ -32,7 +32,7 @@ class ImportController(private val scope: CoroutineScope, private val resolver: 
             val result = try {
                 importPhotos(
                     uris, { decodePickedPhoto(resolver, it) },
-                    { docId, jpeg -> (pipeline.capture(docId, jpeg, 0) as? CaptureResult.Saved)?.let { SavedPage(it.document.id, it.page.id) } },
+                    { docId, jpeg -> (pipeline.capture(docId, jpeg, 0) as? CaptureResult.Saved)?.let { SavedPage(it.document.id, it.page.id, it.corners == null) } },
                 ) { d, t -> _state.value = ImportState.Running(d, t) }
             } catch (e: Exception) {
                 ImportResult(null, 0, uris.size)

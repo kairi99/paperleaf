@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.kairi99.scanner.camera
 
+import android.media.AudioManager
 import io.github.kairi99.scanner.capture.CaptureResult
 import io.github.kairi99.scanner.imaging.Point
 import io.github.kairi99.scanner.imaging.Quad
@@ -28,7 +29,7 @@ class CameraSessionStateTest {
 
     private fun saved(docId: String, pages: Int) = CaptureResult.Saved(
         StoredDocument(id = docId, name = "n", createdAt = 0, pages = (1..pages).map { StoredPage("p$it", "page-$it.jpg", null) }),
-        StoredPage("p$pages", "page-$pages.jpg", null), null, false,
+        StoredPage("p$pages", "page-$pages.jpg", null), List(8) { 0.5 }, false, // corners found, so "Page N saved"
     )
 
     /** Feeds the same page every 100 ms for [ms]; returns the first update that asked for a capture. */
@@ -180,6 +181,31 @@ class CameraSessionStateTest {
         assertThat(fired).isNotNull()
         assertThat(s.ui().capturing).isTrue() // the capture has already begun
         assertThat(fired!!.quadUsed).isEqualTo(page)
+    }
+
+    @Test fun autoCaptureUsesUnfilteredQuad() {
+        // the page wobbles by a pixel or two (under auto-capture's limit); the capture and the shutter get the raw
+        // quads. Only the screen's outline goes through OutlineFilter, which would give a different quad.
+        val s = state()
+        val gen = s.bind(listOf(1, 1, 0))!!
+        val smoother = io.github.kairi99.scanner.detection.OutlineFilter({ now })
+        var raw = page
+        var smoothed: Quad? = null
+        var fired: FrameUpdate? = null
+        var i = 0
+        while (fired == null && i < 100) {
+            val d = if (i % 2 == 0) 0.002 else -0.002
+            raw = rect(0.2 + d, 0.2 - d, 0.8 + d, 0.8 - d)
+            smoothed = smoother.filter(raw)
+            val u = s.onResult(gen, raw)!!
+            if (u.fire) fired = u
+            now += 100; i++
+        }
+        assertThat(fired).isNotNull()
+        assertThat(fired!!.quadUsed).isEqualTo(raw)
+        assertThat(fired.shown).isEqualTo(raw)
+        assertThat(smoothed).isNotEqualTo(raw)
+        s.endCapture(saved("d", 1))
     }
 
     @Test fun onCapturedIsCalledAfterAManualCapture() {
@@ -457,6 +483,89 @@ class CameraSessionStateTest {
         feed(s, gen, 700, quad = null) // the card leaves the view for the 600 ms gap
         assertThat(feed(s, gen, 1500)).isNotNull() // flipped and back in view: auto fires for the back
         assertThat(s.captureKind).isEqualTo(CaptureKind.CardBack("p1"))
+    }
+
+    // ---- capture feedback ----
+
+    private fun capture(s: CameraSessionState, result: CaptureResult?, reducedMotion: Boolean = false) {
+        assertThat(s.beginCapture(null)).isTrue()
+        s.endCapture(result, reducedMotion)
+    }
+
+    @Test fun firstCaptureGetsFullReveal() {
+        val s = state()
+        capture(s, saved("d", 1))
+        assertThat(s.reveal).isEqualTo(RevealKind.Full)
+    }
+
+    @Test fun laterCapturesGetQuickReveal() {
+        val s = state()
+        capture(s, saved("d", 1))
+        capture(s, saved("d", 2))
+        assertThat(s.reveal).isEqualTo(RevealKind.Quick)
+    }
+
+    @Test fun retakeGetsNoReveal() {
+        val s = CameraSessionState({ now }, setting, mode = CameraMode.Retake("d", "p1", CardSide.FRONT))
+        capture(s, saved("d", 1))
+        assertThat(s.reveal).isEqualTo(RevealKind.None)
+    }
+
+    @Test fun reducedMotionSkipsReveal() {
+        val s = state()
+        capture(s, saved("d", 1), reducedMotion = true)
+        assertThat(s.reveal).isEqualTo(RevealKind.None)
+        assertThat(s.pageCount).isEqualTo(1)
+    }
+
+    @Test fun newCaptureEndsReveal() {
+        val s = state()
+        capture(s, saved("d", 1))
+        assertThat(s.beginCapture(null)).isTrue()
+        assertThat(s.reveal).isEqualTo(RevealKind.None)
+    }
+
+    @Test fun closeEndsReveal() {
+        val s = state()
+        capture(s, saved("d", 1))
+        assertThat(s.requestClose()).isTrue()
+        assertThat(s.reveal).isEqualTo(RevealKind.None)
+    }
+
+    @Test fun closePendingGetsNoReveal() {
+        val s = state()
+        s.manualShutter()
+        assertThat(s.requestClose()).isFalse() // the save is still running
+        s.endCapture(saved("d", 1))
+        assertThat(s.shouldLeave).isTrue()
+        assertThat(s.reveal).isEqualTo(RevealKind.None)
+    }
+
+    @Test fun soundWhenRequiredByDevice() {
+        assertThat(shouldPlayShutterSound(AudioManager.RINGER_MODE_SILENT, mustPlay = true)).isTrue()
+        assertThat(shouldPlayShutterSound(AudioManager.RINGER_MODE_VIBRATE, mustPlay = true)).isTrue()
+    }
+
+    @Test fun noSoundWhenRingerNotNormal() {
+        assertThat(shouldPlayShutterSound(AudioManager.RINGER_MODE_NORMAL)).isTrue()
+        assertThat(shouldPlayShutterSound(AudioManager.RINGER_MODE_VIBRATE)).isFalse()
+        assertThat(shouldPlayShutterSound(AudioManager.RINGER_MODE_SILENT)).isFalse()
+    }
+
+    @Test fun edgesNotFoundShowsHint() {
+        val s = state()
+        capture(s, saved("d", 1).copy(corners = null))
+        assertThat(s.ui().prompt).isEqualTo(CameraPrompt.EdgesNotFound)
+        assertThat(s.pageCount).isEqualTo(1)
+        assertThat(messageMs(CameraPrompt.EdgesNotFound)).isEqualTo(6000L)
+        assertThat(messageMs(CameraPrompt.Saved(1))).isEqualTo(2500L)
+        capture(s, saved("d", 2))
+        assertThat(s.ui().prompt).isEqualTo(CameraPrompt.Saved(2))
+    }
+
+    @Test fun blinkOnlyWhenCountChangesWhileShown() {
+        assertThat(shouldBlink(seenAtStart = 3, count = 3)).isFalse() // screen came back (rotation, Edit)
+        assertThat(shouldBlink(seenAtStart = 3, count = 4)).isTrue()
     }
 }
 

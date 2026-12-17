@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
 import org.opencv.core.CvType
+import org.opencv.core.CvException
 import org.opencv.core.Mat
 import org.opencv.core.Rect
 import org.opencv.core.Scalar
@@ -193,7 +194,8 @@ class PageRenderer(
                 var filtered: Mat? = null
                 var scaled: Mat? = null
                 try {
-                    filtered = applyFilter(composed, filter)
+                    // An OpenCV error on one page must not take the app down (and again on every start, from Home)
+                    filtered = try { applyFilter(composed, filter) } catch (e: CvException) { throw PageUnavailableException("The page can't be shown", e) }
                     scaled = scaleDown(filtered, maxLongSide)
                     toBitmap(scaled).also { bmp ->
                         try { drawPlaced(bmp, page) } catch (e: Throwable) { bmp.recycle(); throw e }

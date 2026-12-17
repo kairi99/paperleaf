@@ -29,6 +29,7 @@
     <string name="loading">Cargando</string>
     <string name="camera_prompt_saving">Guardando…</string>
     <string name="camera_page_saved" tools:ignore="PluralsCandidate">Página %1$d guardada</string>
+    <string name="camera_edges_not_found">No se encontraron los bordes de la página. Puedes ajustar las esquinas.</string>
     <string name="camera_pages_count" tools:ignore="PluralsCandidate">Páginas: %1$d</string>
     <string name="camera_edit_latest">Editar la última página</string>
     <string name="camera_error_storage_full">El almacenamiento del teléfono está lleno. Tus páginas anteriores están a salvo.</string>

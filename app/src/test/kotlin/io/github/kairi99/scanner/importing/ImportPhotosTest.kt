@@ -21,6 +21,16 @@ class ImportPhotosTest {
             importPhotos(items, { if (it in bad) null else it.toByteArray() }, saver.save) { d, t -> progress += d to t }
         }
 
+    @Test fun noEdgesFlagIsTrueWhenAnySavedPageHasNone() {
+        var n = 0
+        val r = runBlocking { importPhotos(listOf("a", "b"), { it.toByteArray() }, { d, _ -> n++; SavedPage(d ?: "d", "p$n", noEdges = n == 2) }) }
+        assertThat(r.noEdges).isTrue()
+    }
+
+    @Test fun noEdgesFlagIsFalseWhenEveryPageHasEdges() {
+        assertThat(run(listOf("a", "b")).noEdges).isFalse()
+    }
+
     @Test fun sizeReadFromBoundsDecidesIfImageCanBeDecoded() {
         // Reading bounds never returns a bitmap, so only outWidth/outHeight may decide this.
         assertThat(importBoundsProblem(4000, 3000)).isNull()
